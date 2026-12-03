@@ -302,6 +302,26 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// morie_crypto_slhdsa128s_algorithm
+SEXP morie_crypto_slhdsa128s_algorithm();
+RcppExport SEXP _morie_morie_crypto_slhdsa128s_algorithm() {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    rcpp_result_gen = Rcpp::wrap(morie_crypto_slhdsa128s_algorithm());
+    return rcpp_result_gen;
+END_RCPP
+}
+// morie_crypto_hqc128_algorithm
+SEXP morie_crypto_hqc128_algorithm();
+RcppExport SEXP _morie_morie_crypto_hqc128_algorithm() {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    rcpp_result_gen = Rcpp::wrap(morie_crypto_hqc128_algorithm());
+    return rcpp_result_gen;
+END_RCPP
+}
 // morie_crypto_sodium_available
 bool morie_crypto_sodium_available();
 RcppExport SEXP _morie_morie_crypto_sodium_available() {
@@ -1482,6 +1502,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"_morie_morie_crypto_hqc128_keygen", (DL_FUNC) &_morie_morie_crypto_hqc128_keygen, 0},
     {"_morie_morie_crypto_hqc128_encaps", (DL_FUNC) &_morie_morie_crypto_hqc128_encaps, 1},
     {"_morie_morie_crypto_hqc128_decaps", (DL_FUNC) &_morie_morie_crypto_hqc128_decaps, 2},
+    {"_morie_morie_crypto_slhdsa128s_algorithm", (DL_FUNC) &_morie_morie_crypto_slhdsa128s_algorithm, 0},
+    {"_morie_morie_crypto_hqc128_algorithm", (DL_FUNC) &_morie_morie_crypto_hqc128_algorithm, 0},
     {"_morie_morie_crypto_sodium_available", (DL_FUNC) &_morie_morie_crypto_sodium_available, 0},
     {"_morie_morie_crypto_sodium_version", (DL_FUNC) &_morie_morie_crypto_sodium_version, 0},
     {"_morie_morie_crypto_chacha20poly1305_encrypt", (DL_FUNC) &_morie_morie_crypto_chacha20poly1305_encrypt, 4},
@@ -1565,12 +1587,12 @@ static const R_CallMethodDef CallEntries[] = {
     {"_morie_siu_http_get_many_with_status", (DL_FUNC) &_morie_siu_http_get_many_with_status, 5},
     {"_morie_siu_parse_report", (DL_FUNC) &_morie_siu_parse_report, 3},
     {"_morie_siu_parse_news", (DL_FUNC) &_morie_siu_parse_news, 3},
-    {"C_rmd_crc32",                                   (DL_FUNC) &C_rmd_crc32,                                   1},
-    {"C_rmd_gzip_compress",                           (DL_FUNC) &C_rmd_gzip_compress,                           1},
-    {"C_rmd_gzip_decompress",                         (DL_FUNC) &C_rmd_gzip_decompress,                         2},
-    {"C_rmd_snappy_compress",                         (DL_FUNC) &C_rmd_snappy_compress,                         1},
-    {"C_rmd_snappy_decompress",                       (DL_FUNC) &C_rmd_snappy_decompress,                       1},
-    {"C_rmd_zstd_decompress",                         (DL_FUNC) &C_rmd_zstd_decompress,                         2},
+    {"C_rmd_crc32",                                  (DL_FUNC) &C_rmd_crc32,                                  1},
+    {"C_rmd_gzip_compress",                          (DL_FUNC) &C_rmd_gzip_compress,                          1},
+    {"C_rmd_gzip_decompress",                        (DL_FUNC) &C_rmd_gzip_decompress,                        2},
+    {"C_rmd_snappy_compress",                        (DL_FUNC) &C_rmd_snappy_compress,                        1},
+    {"C_rmd_snappy_decompress",                      (DL_FUNC) &C_rmd_snappy_decompress,                      1},
+    {"C_rmd_zstd_decompress",                        (DL_FUNC) &C_rmd_zstd_decompress,                        2},
     {NULL, NULL, 0}
 };
 
