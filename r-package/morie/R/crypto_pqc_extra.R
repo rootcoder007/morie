@@ -114,6 +114,7 @@ morie_crypto_hqc_keygen <- function() {
     k <- rmoriebricklayer::hqckg(1L)
     return(list(pk = .morie_pqc_h2r(k$public), sk = .morie_pqc_h2r(k$secret)))
   }
+  .morie_pqc_note_hqc_revision(.morie_hqc128_algorithm_impl())
   .Call(`_morie_morie_crypto_hqc128_keygen`)
 }
 
@@ -133,6 +134,7 @@ morie_crypto_hqc_encaps <- function(pk) {
     e <- rmoriebricklayer::hqcencap(key)
     return(list(ct = .morie_pqc_h2r(e$ciphertext), shared_secret = .morie_pqc_h2r(e$shared)))
   }
+  .morie_pqc_note_hqc_revision(.morie_hqc128_algorithm_impl())
   .Call(`_morie_morie_crypto_hqc128_encaps`, pk)
 }
 
@@ -152,7 +154,44 @@ morie_crypto_hqc_decaps <- function(sk, ct) {
     key <- structure(list(public = "", secret = .morie_pqc_r2h(sk), level = 1L), class = c("bricklayer_hqc_key", "list"))
     return(.morie_pqc_h2r(rmoriebricklayer::hqcdecap(key, ct)))
   }
+  .morie_pqc_note_hqc_revision(.morie_hqc128_algorithm_impl())
   .Call(`_morie_morie_crypto_hqc128_decaps`, sk, ct)
+}
+
+#' Which post-quantum construction this build uses
+#'
+#' liboqs has renamed its algorithms more than once, and a name that
+#' looks like a newer spelling can denote a different construction. This
+#' returns the identifier each PQC entry point actually resolved to, so
+#' a caller can pin the construction instead of assuming one.
+#' \code{NA} means the build has no liboqs and the native
+#' \pkg{rmoriebricklayer} implementations are used.
+#'
+#' @return List of two character scalars, \code{slhdsa} and \code{hqc}.
+#' @examples
+#' morie_crypto_pqc_algorithms()
+#' @export
+morie_crypto_pqc_algorithms <- function() {
+  list(slhdsa = .morie_slhdsa128s_algorithm_impl(),
+       hqc = .morie_hqc128_algorithm_impl())
+}
+
+# Warned once per session: a legacy liboqs resolves HQC-128 (2023) or
+# HQC-RMRS-128 where the HQC-1 of 2025 is meant. The key and ciphertext
+# sizes differ, so this is a visible mismatch rather than a silent
+# substitution -- but it is still a different revision, so say so.
+.morie_pqc_seen <- new.env(parent = emptyenv())
+
+.morie_pqc_note_hqc_revision <- function(id) {
+  if (length(id) != 1L || is.na(id) || identical(id, "HQC-1")) {
+    return(invisible(NULL))
+  }
+  if (isTRUE(.morie_pqc_seen$hqc)) return(invisible(NULL))
+  .morie_pqc_seen$hqc <- TRUE
+  warning("liboqs resolved HQC as '", id, "', not the 2025 HQC-1 revision; ",
+          "keys and ciphertexts from one revision are not read by the other",
+          call. = FALSE)
+  invisible(NULL)
 }
 
 # ---------------------------------------------------------------------------

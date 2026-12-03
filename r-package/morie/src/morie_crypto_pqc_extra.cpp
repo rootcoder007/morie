@@ -1,14 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Post-quantum families beyond lattices (module 22 extension, after
-// the Red Hat PQC series): hash-based signatures (SLH-DSA / SPHINCS+,
-// FIPS 205) and a code-based KEM (HQC, NIST's 2025 fourth-round
-// selection). Same liboqs gating and calling conventions as the
-// lattice primitives in morie_crypto_pqc.cpp (ML-KEM-768 / ML-DSA-65).
+// the Red Hat PQC series): hash-based signatures (SLH-DSA, FIPS 205)
+// and a code-based KEM (HQC, NIST's 2025 fourth-round selection). Same
+// liboqs gating and calling conventions as the lattice primitives in
+// morie_crypto_pqc.cpp (ML-KEM-768 / ML-DSA-65).
 //
-// Algorithm objects are constructed by NAME with old/new liboqs
-// spellings tried in order, so builds against liboqs 0.9-0.14+ all
-// resolve.
+// Algorithm objects are constructed by name because liboqs renamed
+// several of them. Only *spellings of the same scheme* are tried in
+// order: a name that denotes a different construction is never
+// substituted, because with equal key and signature sizes the
+// substitution would be invisible at this API and would emit material
+// that no conforming implementation accepts. The identifier that
+// actually resolved is reported through .rmorie_*_algorithm_impl().
 
 #include <Rcpp.h>
 using Rcpp::RawVector;
@@ -18,29 +22,61 @@ using Rcpp::RawVector;
 
 namespace {
 
-OQS_SIG* new_slhdsa128s() {
+// An algorithm object together with the liboqs identifier that resolved
+// it, so callers can see which construction a build selected instead of
+// having to assume one.
+struct ResolvedSig {
+  OQS_SIG* sig;
+  const char* name;
+};
+
+struct ResolvedKem {
+  OQS_KEM* kem;
+  const char* name;
+};
+
+// SLH-DSA-SHA2-128s under the two liboqs spellings that denote this
+// algorithm: the FIPS 205 identifier used from 0.15 on, and the
+// hyphenated spelling of 0.13-0.14. SPHINCS+ is deliberately absent. It
+// is a different scheme (pre-FIPS-205 domain separation) with the same
+// key and signature sizes, so falling back to it produces signatures
+// that no SLH-DSA implementation verifies while nothing at this level
+// reports the change. A liboqs without SLH-DSA gets an explicit error.
+ResolvedSig new_slhdsa128s() {
   static const char* names[] = {
-    "SLH_DSA_PURE_SHA2_128S",       // liboqs >= 0.15 (FIPS 205 final)
-    "SLH-DSA-SHA2-128s",            // liboqs 0.13 - 0.14
-    "SPHINCS+-SHA2-128s-simple",    // liboqs 0.8 - 0.12
-    "SPHINCS+-SHA256-128s-simple"}; // very old spelling
+    "SLH_DSA_PURE_SHA2_128S",       // liboqs >= 0.15 (FIPS 205)
+    "SLH-DSA-SHA2-128s"};           // liboqs 0.13 - 0.14
   for (const char* n : names) {
-    OQS_SIG* s = OQS_SIG_new(n);
-    if (s != nullptr) return s;
+    if (OQS_SIG* s = OQS_SIG_new(n)) return ResolvedSig{s, n};
   }
-  return nullptr;
+  return ResolvedSig{nullptr, nullptr};
 }
 
-OQS_KEM* new_hqc128() {
+// HQC at level 1. Unlike the SLH-DSA pair above these names are not one
+// algorithm under three spellings: HQC-1 is the 2025 revision, HQC-128
+// the 2023 round-4 submission and HQC-RMRS-128 an earlier draft, and
+// their key and ciphertext sizes differ. Resolution stays tolerant so
+// that builds against older liboqs keep working, but the revision that
+// resolved is returned (and warned about on the R side), so a caller is
+// never left guessing which one a key belongs to.
+ResolvedKem new_hqc128() {
   static const char* names[] = {
-    "HQC-1",           // liboqs >= 0.15 (level-1 = 128-bit)
-    "HQC-128",         // liboqs 0.9 - 0.14
-    "HQC-RMRS-128"};   // very old spelling
+    "HQC-1",           // liboqs >= 0.15 (2025 revision)
+    "HQC-128",         // liboqs 0.9 - 0.14 (2023 round 4)
+    "HQC-RMRS-128"};   // earlier draft
   for (const char* n : names) {
-    OQS_KEM* k = OQS_KEM_new(n);
-    if (k != nullptr) return k;
+    if (OQS_KEM* k = OQS_KEM_new(n)) return ResolvedKem{k, n};
   }
-  return nullptr;
+  return ResolvedKem{nullptr, nullptr};
+}
+
+// A zero-length R vector has no storage to point at, so the data
+// pointer is NULL for an empty message; liboqs accepts NULL with a zero
+// length. Everything else is length-checked against the algorithm
+// before any pointer is taken (liboqs reads a fixed span from a public
+// key or signature and is given no length to check).
+inline const unsigned char* bytes_or_null(const RawVector& v) {
+  return v.size() ? &v[0] : nullptr;
 }
 
 }  // namespace
@@ -51,7 +87,7 @@ OQS_KEM* new_hqc128() {
   Rcpp::stop("HQC needs liboqs. This build found liboqs, but a program " \
              "linked against it would not run, so it was left out: its " \
              "directory is not on the loader path, or two copies (e.g. " \
-             "/usr/local and /usr) disagree. Remove one or fix the " \
+             "/usr/local and /usr) disagree. Remove one or fix the "    \
              "loader path, then reinstall.");                          \
   return R_NilValue;
 #else
@@ -69,16 +105,19 @@ OQS_KEM* new_hqc128() {
 // [[Rcpp::export(name = ".morie_slhdsa128s_keygen_impl")]]
 SEXP morie_crypto_slhdsa128s_keygen() {
 #ifdef MORIE_HAVE_LIBOQS
-  OQS_SIG* sig = new_slhdsa128s();
-  if (sig == nullptr)
-    Rcpp::stop("this liboqs build does not include SLH-DSA/SPHINCS+");
-  RawVector pk(sig->length_public_key);
-  RawVector sk(sig->length_secret_key);
-  if (OQS_SIG_keypair(sig, &pk[0], &sk[0]) != OQS_SUCCESS) {
-    OQS_SIG_free(sig);
+  ResolvedSig r = new_slhdsa128s();
+  if (r.sig == nullptr)
+    Rcpp::stop("this liboqs build does not include SLH-DSA-SHA2-128s "
+               "(SPHINCS+ is a different scheme and is not substituted "
+               "for it); install a liboqs >= 0.13 or use the native "
+               "implementation in rmoriebricklayer");
+  RawVector pk(r.sig->length_public_key);
+  RawVector sk(r.sig->length_secret_key);
+  if (OQS_SIG_keypair(r.sig, &pk[0], &sk[0]) != OQS_SUCCESS) {
+    OQS_SIG_free(r.sig);
     Rcpp::stop("OQS_SIG_keypair(SLH-DSA-128s) failed");
   }
-  OQS_SIG_free(sig);
+  OQS_SIG_free(r.sig);
   return Rcpp::List::create(Rcpp::Named("pk") = pk,
                             Rcpp::Named("sk") = sk);
 #else
@@ -90,22 +129,31 @@ SEXP morie_crypto_slhdsa128s_keygen() {
 SEXP morie_crypto_slhdsa128s_sign(SEXP sk_sxp, SEXP message_sxp) {
 #ifdef MORIE_HAVE_LIBOQS
   RawVector sk(sk_sxp), msg(message_sxp);
-  OQS_SIG* sig = new_slhdsa128s();
-  if (sig == nullptr)
-    Rcpp::stop("this liboqs build does not include SLH-DSA/SPHINCS+");
-  if ((size_t)sk.size() != sig->length_secret_key) {
-    OQS_SIG_free(sig);
-    Rcpp::stop("secret key must be %d bytes", (int)sig->length_secret_key);
+  ResolvedSig r = new_slhdsa128s();
+  if (r.sig == nullptr)
+    Rcpp::stop("this liboqs build does not include SLH-DSA-SHA2-128s "
+               "(SPHINCS+ is a different scheme and is not substituted "
+               "for it); install a liboqs >= 0.13 or use the native "
+               "implementation in rmoriebricklayer");
+  // Read the size the message needs before the algorithm object is
+  // released: after OQS_SIG_free() the struct is gone, so an error that
+  // formats a length must use this copy (a use-after-free here is a
+  // crash in R's error path, not a controlled rejection).
+  const std::size_t sk_need = r.sig->length_secret_key;
+  if ((std::size_t)sk.size() != sk_need) {
+    OQS_SIG_free(r.sig);
+    Rcpp::stop("secret key must be %d bytes (got %d)",
+               (int)sk_need, (int)sk.size());
   }
-  RawVector out(sig->length_signature);
-  size_t sig_len = 0;
-  if (OQS_SIG_sign(sig, &out[0], &sig_len, &msg[0], msg.size(),
-                   &sk[0]) != OQS_SUCCESS) {
-    OQS_SIG_free(sig);
+  RawVector out(r.sig->length_signature);
+  std::size_t sig_len = 0;
+  if (OQS_SIG_sign(r.sig, &out[0], &sig_len, bytes_or_null(msg),
+                   (std::size_t)msg.size(), &sk[0]) != OQS_SUCCESS) {
+    OQS_SIG_free(r.sig);
     Rcpp::stop("OQS_SIG_sign(SLH-DSA-128s) failed");
   }
-  OQS_SIG_free(sig);
-  if (sig_len < (size_t)out.size()) {
+  OQS_SIG_free(r.sig);
+  if (sig_len < (std::size_t)out.size()) {
     RawVector trimmed(sig_len);
     std::copy(out.begin(), out.begin() + sig_len, trimmed.begin());
     return trimmed;
@@ -121,12 +169,28 @@ SEXP morie_crypto_slhdsa128s_verify(SEXP pk_sxp, SEXP message_sxp,
                                     SEXP signature_sxp) {
 #ifdef MORIE_HAVE_LIBOQS
   RawVector pk(pk_sxp), msg(message_sxp), sg(signature_sxp);
-  OQS_SIG* sig = new_slhdsa128s();
-  if (sig == nullptr)
-    Rcpp::stop("this liboqs build does not include SLH-DSA/SPHINCS+");
-  bool ok = OQS_SIG_verify(sig, &msg[0], msg.size(), &sg[0], sg.size(),
-                           &pk[0]) == OQS_SUCCESS;
-  OQS_SIG_free(sig);
+  ResolvedSig r = new_slhdsa128s();
+  if (r.sig == nullptr)
+    Rcpp::stop("this liboqs build does not include SLH-DSA-SHA2-128s "
+               "(SPHINCS+ is a different scheme and is not substituted "
+               "for it); install a liboqs >= 0.13 or use the native "
+               "implementation in rmoriebricklayer");
+  // OQS_SIG_verify() takes no length for the public key and reads the
+  // algorithm's fixed span from it, so a short or empty vector would be
+  // an out-of-bounds read. Reject every other size before a pointer is
+  // taken. As in rmoriebricklayer, unparseable input is "does not
+  // verify", not an error: a verifier that distinguishes the two tells
+  // a caller which part of its input was malformed.
+  const std::size_t need_pk = r.sig->length_public_key;
+  const std::size_t need_sg = r.sig->length_signature;
+  bool ok = (std::size_t)pk.size() == need_pk &&
+            (std::size_t)sg.size() == need_sg;
+  if (ok) {
+    ok = OQS_SIG_verify(r.sig, bytes_or_null(msg), (std::size_t)msg.size(),
+                        &sg[0], (std::size_t)sg.size(),
+                        &pk[0]) == OQS_SUCCESS;
+  }
+  OQS_SIG_free(r.sig);
   return Rcpp::wrap(ok);
 #else
   MORIE_NO_OQS_STOP
@@ -140,16 +204,16 @@ SEXP morie_crypto_slhdsa128s_verify(SEXP pk_sxp, SEXP message_sxp,
 // [[Rcpp::export(name = ".morie_hqc128_keygen_impl")]]
 SEXP morie_crypto_hqc128_keygen() {
 #ifdef MORIE_HAVE_LIBOQS
-  OQS_KEM* kem = new_hqc128();
-  if (kem == nullptr)
+  ResolvedKem r = new_hqc128();
+  if (r.kem == nullptr)
     Rcpp::stop("this liboqs build does not include HQC");
-  RawVector pk(kem->length_public_key);
-  RawVector sk(kem->length_secret_key);
-  if (OQS_KEM_keypair(kem, &pk[0], &sk[0]) != OQS_SUCCESS) {
-    OQS_KEM_free(kem);
+  RawVector pk(r.kem->length_public_key);
+  RawVector sk(r.kem->length_secret_key);
+  if (OQS_KEM_keypair(r.kem, &pk[0], &sk[0]) != OQS_SUCCESS) {
+    OQS_KEM_free(r.kem);
     Rcpp::stop("OQS_KEM_keypair(HQC-128) failed");
   }
-  OQS_KEM_free(kem);
+  OQS_KEM_free(r.kem);
   return Rcpp::List::create(Rcpp::Named("pk") = pk,
                             Rcpp::Named("sk") = sk);
 #else
@@ -161,20 +225,24 @@ SEXP morie_crypto_hqc128_keygen() {
 SEXP morie_crypto_hqc128_encaps(SEXP pk_sxp) {
 #ifdef MORIE_HAVE_LIBOQS
   RawVector pk(pk_sxp);
-  OQS_KEM* kem = new_hqc128();
-  if (kem == nullptr)
+  ResolvedKem r = new_hqc128();
+  if (r.kem == nullptr)
     Rcpp::stop("this liboqs build does not include HQC");
-  if ((size_t)pk.size() != kem->length_public_key) {
-    OQS_KEM_free(kem);
-    Rcpp::stop("public key must be %d bytes", (int)kem->length_public_key);
+  // As in the signing path: copy the sizes out before releasing the
+  // object, so the error is built from a live value.
+  const std::size_t pk_need = r.kem->length_public_key;
+  if ((std::size_t)pk.size() != pk_need) {
+    OQS_KEM_free(r.kem);
+    Rcpp::stop("public key must be %d bytes (got %d)",
+               (int)pk_need, (int)pk.size());
   }
-  RawVector ct(kem->length_ciphertext);
-  RawVector ss(kem->length_shared_secret);
-  if (OQS_KEM_encaps(kem, &ct[0], &ss[0], &pk[0]) != OQS_SUCCESS) {
-    OQS_KEM_free(kem);
+  RawVector ct(r.kem->length_ciphertext);
+  RawVector ss(r.kem->length_shared_secret);
+  if (OQS_KEM_encaps(r.kem, &ct[0], &ss[0], &pk[0]) != OQS_SUCCESS) {
+    OQS_KEM_free(r.kem);
     Rcpp::stop("OQS_KEM_encaps(HQC-128) failed");
   }
-  OQS_KEM_free(kem);
+  OQS_KEM_free(r.kem);
   return Rcpp::List::create(Rcpp::Named("ct") = ct,
                             Rcpp::Named("shared_secret") = ss);
 #else
@@ -186,22 +254,56 @@ SEXP morie_crypto_hqc128_encaps(SEXP pk_sxp) {
 SEXP morie_crypto_hqc128_decaps(SEXP sk_sxp, SEXP ct_sxp) {
 #ifdef MORIE_HAVE_LIBOQS
   RawVector sk(sk_sxp), ct(ct_sxp);
-  OQS_KEM* kem = new_hqc128();
-  if (kem == nullptr)
+  ResolvedKem r = new_hqc128();
+  if (r.kem == nullptr)
     Rcpp::stop("this liboqs build does not include HQC");
-  if ((size_t)sk.size() != kem->length_secret_key ||
-      (size_t)ct.size() != kem->length_ciphertext) {
-    OQS_KEM_free(kem);
-    Rcpp::stop("bad secret key / ciphertext length for HQC-128");
+  const std::size_t sk_need = r.kem->length_secret_key;
+  const std::size_t ct_need = r.kem->length_ciphertext;
+  if ((std::size_t)sk.size() != sk_need ||
+      (std::size_t)ct.size() != ct_need) {
+    OQS_KEM_free(r.kem);
+    Rcpp::stop("size mismatch: sk=%d (need %d), ct=%d (need %d)",
+               (int)sk.size(), (int)sk_need,
+               (int)ct.size(), (int)ct_need);
   }
-  RawVector ss(kem->length_shared_secret);
-  if (OQS_KEM_decaps(kem, &ss[0], &ct[0], &sk[0]) != OQS_SUCCESS) {
-    OQS_KEM_free(kem);
+  RawVector ss(r.kem->length_shared_secret);
+  if (OQS_KEM_decaps(r.kem, &ss[0], &ct[0], &sk[0]) != OQS_SUCCESS) {
+    OQS_KEM_free(r.kem);
     Rcpp::stop("OQS_KEM_decaps(HQC-128) failed");
   }
-  OQS_KEM_free(kem);
+  OQS_KEM_free(r.kem);
   return ss;
 #else
   MORIE_NO_OQS_STOP
+#endif
+}
+
+// ---------------------------------------------------------------------
+// Which construction a build selected (NA when liboqs is absent)
+// ---------------------------------------------------------------------
+
+// [[Rcpp::export(name = ".morie_slhdsa128s_algorithm_impl")]]
+SEXP morie_crypto_slhdsa128s_algorithm() {
+#ifdef MORIE_HAVE_LIBOQS
+  ResolvedSig r = new_slhdsa128s();
+  if (r.sig == nullptr) return Rf_ScalarString(NA_STRING);
+  std::string n(r.name);
+  OQS_SIG_free(r.sig);
+  return Rcpp::wrap(n);
+#else
+  return Rf_ScalarString(NA_STRING);
+#endif
+}
+
+// [[Rcpp::export(name = ".morie_hqc128_algorithm_impl")]]
+SEXP morie_crypto_hqc128_algorithm() {
+#ifdef MORIE_HAVE_LIBOQS
+  ResolvedKem r = new_hqc128();
+  if (r.kem == nullptr) return Rf_ScalarString(NA_STRING);
+  std::string n(r.name);
+  OQS_KEM_free(r.kem);
+  return Rcpp::wrap(n);
+#else
+  return Rf_ScalarString(NA_STRING);
 #endif
 }
