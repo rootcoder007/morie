@@ -140,3 +140,27 @@ test_that("morie_crypto_pqc_algorithms() reports what resolved", {
     expect_false(is.na(out$hqc))
   }
 })
+
+test_that("the backend option is honoured and never falls back silently", {
+  old <- options(morie.pqc_backend = NULL)
+  on.exit(options(old), add = TRUE)
+
+  # auto is the default, and it must equal whichever backend is usable here
+  expect_true(morie_crypto_pqc_backend() %in% c("liboqs", "native"))
+
+  if (isTRUE(morie_crypto_liboqs_available())) {
+    options(morie.pqc_backend = "liboqs")
+    expect_identical(morie_crypto_pqc_backend(), "liboqs")
+  }
+
+  options(morie.pqc_backend = "native")
+  if (requireNamespace("rmoriebricklayer", quietly = TRUE)) {
+    expect_identical(morie_crypto_pqc_backend(), "native")
+  } else {
+    expect_error(morie_crypto_pqc_backend(), "needs rmoriebricklayer")
+  }
+
+  # a typo is said out loud and treated as auto, not ignored
+  options(morie.pqc_backend = "nonsense")
+  expect_warning(morie_crypto_pqc_backend(), "must be one of")
+})
