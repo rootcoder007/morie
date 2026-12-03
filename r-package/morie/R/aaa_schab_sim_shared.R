@@ -52,7 +52,7 @@
 #'
 #' @param cov A matrix; passed to \code{nrow}.
 #' @param tol Optional; may be \code{NULL}. Passed to \code{is.null}.
-#' @return The value of \code{%*%}.
+#' @return The value of \code{\%*\%}.
 #' @export
 #' @examples
 #' A <- matrix(c(4, 1, 0.5, 1, 3, 0.8, 0.5, 0.8, 2), nrow = 3)

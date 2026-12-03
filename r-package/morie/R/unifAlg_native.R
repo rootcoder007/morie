@@ -263,7 +263,7 @@ morie_unifAlg_variables <- function(t) {
 #'
 #' @param name Coerced to character by the body, with \code{as.character}.
 #' @param t Passed to \code{morie_unifAlg_variables}.
-#' @return The value of \code{%in%}.
+#' @return The value of \code{\%in\%}.
 #' @export
 #' @examples
 #' x <- morie_unifAlg_var("x")
