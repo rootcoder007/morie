@@ -165,7 +165,7 @@ morie_evt_gev_mle <- function(x) {
 #' See the file header for the source the module follows.
 #'
 #' @param H Passed to \code{eigen}.
-#' @return The value of \code{%*%}.
+#' @return The value of \code{\%*\%}.
 #' @export
 #' @examples
 #' MASS_ginv_fallback(H = 0.5)

@@ -215,7 +215,7 @@ print.morie_frac <- function(x, ...) cat(format(x), "\n")
 #'
 #' @param X A matrix; passed to \code{as.matrix}.
 #' @param mu Passed to \code{sweep}.
-#' @return The value of \code{%*%}.
+#' @return The value of \code{\%*\%}.
 #' @export
 #' @keywords internal
 .morie_rg_scatter <- function(X, mu) {

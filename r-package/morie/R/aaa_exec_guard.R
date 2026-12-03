@@ -23,7 +23,7 @@
 #' See the file header for the source the module follows.
 #'
 #' @param name Passed to \code{Sys.getenv}.
-#' @return The value of \code{%in%}.
+#' @return The value of \code{\%in\%}.
 #' @export
 #' @examples
 #' txt <- c('alpha', 'beta', 'gamma', 'delta')

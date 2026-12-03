@@ -496,7 +496,7 @@
 #' See the file header for the source the module follows.
 #'
 #' @param S A matrix; passed to \code{as.matrix}.
-#' @return The value of \code{%*%}.
+#' @return The value of \code{\%*\%}.
 #' @export
 #' @keywords internal
 .ot_sqrtm <- function(S) {
