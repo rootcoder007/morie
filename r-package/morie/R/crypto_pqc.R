@@ -218,12 +218,93 @@ morie_crypto_mldsa65_verify <- function(pk, message, signature) {
   .Call(`_morie_morie_crypto_mldsa65_verify`, pk, message, signature)
 }
 
-#' Internal helper: ML-KEM / ML-DSA through rmoriebricklayer when rmorie was built without liboqs
+#' Which post-quantum backend this session uses
 #'
-#' rmoriebricklayer carries its own FIPS 203 / FIPS 204 code (no system library), with the same
-#' key, ciphertext and signature sizes as liboqs, so the API above works on every install.
+#' rmorie can run its post-quantum primitives through liboqs or through
+#' \pkg{rmoriebricklayer}'s own FIPS 203/204/205 code. The choice is
+#' \code{options(morie.pqc_backend =)}:
+#'
+#' \describe{
+#'   \item{\code{"auto"}}{the default: liboqs when this build found a usable
+#'     copy, otherwise \pkg{rmoriebricklayer}}
+#'   \item{\code{"liboqs"}}{liboqs only. A build without it stops with an
+#'     error rather than quietly using the other implementation}
+#'   \item{\code{"native"}}{\pkg{rmoriebricklayer} only, even where liboqs is
+#'     available; an error when that package is not installed}
+#' }
+#'
+#' The backend matters beyond performance. liboqs's HQC is the 2023 round-4
+#' revision with a 64-byte shared secret; \pkg{rmoriebricklayer}'s is HQC-1
+#' (2025) with 32 bytes, so a key made by one is not read by the other. Pin
+#' the backend wherever keys outlive a session.
+#'
+#' @return \code{"liboqs"} or \code{"native"}.
+#' @examples
+#' morie_crypto_pqc_backend()
+#' old <- options(morie.pqc_backend = "native")
+#' morie_crypto_pqc_backend()
+#' options(old)
+#' @export
+morie_crypto_pqc_backend <- function() {
+  choice <- .morie_pqc_backend_choice()
+  if (identical(choice, "native")) {
+    .morie_pqc_need_bricklayer()
+    return("native")
+  }
+  ok <- .morie_pqc_liboqs_ok()
+  if (identical(choice, "liboqs")) {
+    if (!ok) {
+      stop("options(morie.pqc_backend = \"liboqs\") but this build has no ",
+           "usable liboqs (configure says why); install liboqs and reinstall, ",
+           "or set the option to \"native\" or \"auto\"", call. = FALSE)
+    }
+    return("liboqs")
+  }
+  if (ok) {
+    "liboqs"
+  } else {
+    .morie_pqc_need_bricklayer()
+    "native"
+  }
+}
+
 #' @noRd
-.morie_pqc_native <- function() !isTRUE(tryCatch(morie_crypto_liboqs_available(), error = function(e) FALSE))
+.morie_pqc_backend_choice <- function() {
+  b <- getOption("morie.pqc_backend", "auto")
+  valid <- c("auto", "liboqs", "native")
+  if (!is.character(b) || length(b) != 1L || is.na(b) || !b %in% valid) {
+    warning("options(morie.pqc_backend) must be one of ",
+            paste0("\"", valid, "\"", collapse = ", "), "; using \"auto\"",
+            call. = FALSE)
+    return("auto")
+  }
+  b
+}
+
+#' @noRd
+.morie_pqc_liboqs_ok <- function() {
+  isTRUE(tryCatch(morie_crypto_liboqs_available(), error = function(e) FALSE))
+}
+
+#' @noRd
+.morie_pqc_need_bricklayer <- function() {
+  if (!requireNamespace("rmoriebricklayer", quietly = TRUE)) {
+    stop("options(morie.pqc_backend = \"native\") needs rmoriebricklayer, ",
+         "which is not installed", call. = FALSE)
+  }
+  invisible(TRUE)
+}
+
+#' Internal helper: TRUE when the native rmoriebricklayer path is selected
+#'
+#' rmoriebricklayer carries its own FIPS 203 / FIPS 204 / FIPS 205 code (no
+#' system library), with the same key, ciphertext and signature sizes as
+#' liboqs, so the API above works on every install. Which of the two runs is
+#' decided by \code{morie_crypto_pqc_backend()}, not by what happens to be
+#' installed: before the option existed this was "liboqs is absent", so a
+#' machine with both still took the liboqs path.
+#' @noRd
+.morie_pqc_native <- function() identical(morie_crypto_pqc_backend(), "native")
 
 #' @noRd
 .morie_pqc_h2r <- function(h) {
