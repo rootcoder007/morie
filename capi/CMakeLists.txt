@@ -26,9 +26,14 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 # The façade translation unit (C++, wraps the header-only core).
-add_library(morie_core_obj OBJECT morie_c_api.cpp)
+add_library(morie_core_obj OBJECT
+  morie_c_api.cpp
+  pq/morie_pq_api.cpp
+  pq/rmbl_sha_portable.cpp
+  pq/rmbl_keccak_portable.cpp)
 target_include_directories(morie_core_obj PUBLIC
-  ${CMAKE_CURRENT_SOURCE_DIR})
+  ${CMAKE_CURRENT_SOURCE_DIR}
+  ${CMAKE_CURRENT_SOURCE_DIR}/pq)
 
 # Shared + static from the same objects.
 add_library(morie_core SHARED $<TARGET_OBJECTS:morie_core_obj>)

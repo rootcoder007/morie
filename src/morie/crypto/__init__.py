@@ -65,6 +65,21 @@ with contextlib.suppress(Exception):
 with contextlib.suppress(Exception):
     from morie.crypto._mceliece import mceliece_decaps, mceliece_encaps, mceliece_keygen
 
+# SLH-DSA and HQC come from the compiled core rather than from Python: signing
+# SLH-DSA is millions of hashes, which is why it is C++ and why these names are
+# missing when the extension was built without them.
+with contextlib.suppress(Exception):
+    from morie.crypto._pq_native import (
+        hqc128_decaps,
+        hqc128_encaps,
+        hqc128_keygen,
+        pq_sizes,
+        slhdsa128s_keygen,
+        slhdsa128s_sign,
+        slhdsa128s_verify,
+        slhdsa_available,
+    )
+
 __all__ = [
     "mlkem768_keygen",
     "mlkem768_encaps",
@@ -88,6 +103,14 @@ __all__ = [
     "mceliece_keygen",
     "mceliece_encaps",
     "mceliece_decaps",
+    "slhdsa128s_keygen",
+    "slhdsa128s_sign",
+    "slhdsa128s_verify",
+    "hqc128_keygen",
+    "hqc128_encaps",
+    "hqc128_decaps",
+    "slhdsa_available",
+    "pq_sizes",
     "ntt",
     "inv_ntt",
     "build_zetas",

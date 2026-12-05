@@ -421,7 +421,7 @@ classify_outliers <- function(sd, od, sd_cut, od_cut) {
 #'
 #' @param rows A matrix; passed to \code{nrow}.
 #' @param v Numeric; combined arithmetically in the body.
-#' @return The value of \code{%*%}.
+#' @return The value of \code{\%*\%}.
 #' @export
 #' @keywords internal
 .robpca_drop_direction <- function(rows, v) {
