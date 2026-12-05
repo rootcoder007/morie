@@ -30,7 +30,7 @@ File,Line,Status,Version,Context
 ./DEPENDENCIES.csv,65,STALE_OR_DEP,0.3.0,"R;mgcv;any;Suggests;GPL-2|GPL-3;Yes;added v0.3.0 for schabenberger spatial GLM"
 ./DEPENDENCIES.csv,66,STALE_OR_DEP,0.3.0,"R;MASS;any;Suggests;GPL-2|GPL-3;Yes;added v0.3.0 for armstrong ideal-point + kosorok M-estimators"
 ./Dockerfile,30,STALE_OR_DEP,0.9.1,"# Since v0.9.1 morie ships a compiled C++ core (libmorie) built with"
-./Dockerfile,94,STALE_OR_DEP,1.0.0,"ARG VERSION=1.0.0"
+./Dockerfile,98,STALE_OR_DEP,1.0.0,"ARG VERSION=1.0.0"
 ./INSTALLATION.md,22,STALE_OR_DEP,3.11.5,"### Python 3.11.5+  — *needed for: `pip`; the Windows path*"
 ./INSTALLATION.md,116,STALE_OR_DEP,3.11.5,"- **You already have Python ≥3.11.5** — `pip install morie`"
 ./INSTALLATION.md,136,STALE_OR_DEP,3.11.5,"| 4 | **PyPI (pip)** | You already manage your own venv | Python ≥3.11.5; pip |"
