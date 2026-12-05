@@ -56,6 +56,16 @@ jobs:
           r-version: release
           use-public-rspm: true
 
+      - name: the system libraries those R dependencies link against
+        # remotes builds them from source, and fs wants libuv, curl wants
+        # openssl, and so on: without these the job dies in the dependency step
+        # and never compiles a line of the package
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libuv1-dev libcurl4-openssl-dev libssl-dev libxml2-dev \
+            libsodium-dev libgit2-dev
+
       - name: liboqs, built at the tag this job pins
         if: matrix.path == 'liboqs'
         run: |
