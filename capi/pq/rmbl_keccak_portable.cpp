@@ -1,5 +1,16 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later
  *
+ * Keccak, SHA-3 and SHAKE, taken from rmoriebricklayer's src/rmbl_keccak.cpp by
+ * capi/pq/extract-keccak.py, everything above that file's first R entry point.
+ * The two R headers and rmbl_entry.h are dropped with it: nothing in the
+ * primitives uses an R object. HQC's extendable output function is SHAKE, so
+ * unlike SLH-DSA's SHAKE instantiation this unit is load-bearing.
+ *
+ * Do not edit. Regenerate with the script.
+ */
+
+/* SPDX-License-Identifier: AGPL-3.0-or-later
+ *
  * Keccak-f[1600], SHA-3 and the SHAKE extendable-output functions of
  * FIPS 202.
  *
@@ -24,9 +35,6 @@
 #include <cstring>
 #include <vector>
 
-#include <R.h>
-#include <Rinternals.h>
-#include "rmbl_entry.h"
 #include "rmbl_ct.h"
 
 /* The first element of a character argument, or an error in words: every
@@ -293,40 +301,5 @@ void rmbl_sha3_512(unsigned char out[64], const unsigned char *in,
 
 /* R entry points, for testing the primitive directly against the
  * published vectors. */
-SEXP C_rmbl_shake_impl(SEXP which, SEXP x, SEXP outlen) {
-    const int w = Rf_asInteger(which);
-    const int nl = Rf_asInteger(outlen);
-    if (nl == NA_INTEGER || nl < 0) rmbl::fail("`outlen` must be non-negative");
-    /* 16 MiB is far beyond any digest or seed expansion; a 2 GB request
-     * was one allocation away from std::terminate() */
-    if (nl > (1 << 24)) rmbl::fail("`outlen` above 16 MiB is refused");
-    const R_xlen_t n = nl;
-    /* every rmbl::fail() before the std::vectors below exist */
-    if (w != 128 && w != 256 && w != 3256 && w != 3512) {
-        rmbl::fail("unknown function selector");
-    }
-    SEXP sx = PROTECT(TYPEOF(x) == RAWSXP ? x : Rf_coerceVector(x, STRSXP));
-    const char *sxs = TYPEOF(sx) == RAWSXP ? NULL : rmbl_str0(sx, "x");
-    std::vector<unsigned char> in;
-    if (TYPEOF(sx) == RAWSXP) in.assign(RAW(sx), RAW(sx) + XLENGTH(sx));
-    else in.assign(sxs, sxs + std::strlen(sxs));
-    UNPROTECT(1);
-    std::vector<unsigned char> out(static_cast<size_t>(n));
-    if (w == 128) {
-        rmbl_shake128(out.data(), out.size(), in.data(), in.size());
-    } else if (w == 256) {
-        rmbl_shake256(out.data(), out.size(), in.data(), in.size());
-    } else if (w == 3256) {
-        out.resize(32);
-        rmbl_sha3_256(out.data(), in.data(), in.size());
-    } else {
-        out.resize(64);
-        rmbl_sha3_512(out.data(), in.data(), in.size());
-    }
-    SEXP res = PROTECT(rmbl::alloc_vector(RAWSXP, static_cast<R_xlen_t>(out.size())));
-    if (!out.empty()) std::memcpy(RAW(res), out.data(), out.size());
-    UNPROTECT(1);
-    return res;
-}
 
-}  // extern "C"
+}  /* extern "C" */
