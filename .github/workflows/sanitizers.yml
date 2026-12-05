@@ -35,6 +35,9 @@ jobs:
     timeout-minutes: 120
     env:
       LIBOQS_TAG: "0.15.0"
+      # DESCRIPTION's Remotes are GitHub refs (rmoriebricklayer, rmoriedata),
+      # and remotes resolves them through the API, which needs the token
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
     strategy:
       fail-fast: false
       matrix:
@@ -71,11 +74,16 @@ jobs:
 
       - name: the dependencies these tests need
         run: |
-          # rmoriebricklayer and rmoriedata are Imports and are on CRAN; the
-          # native path is bricklayer's own SLH-DSA and HQC
-          install.packages(c("Rcpp", "RcppArmadillo", "testthat",
-                             "rmoriebricklayer", "rmoriedata"),
+          # rmoriebricklayer and rmoriedata are Imports and the native path is
+          # bricklayer's own SLH-DSA and HQC, so they come from the Remotes
+          # rather than from whichever CRAN snapshot happens to be current
+          install.packages(c("Rcpp", "RcppArmadillo", "testthat", "remotes"),
                            repos = "https://cloud.r-project.org")
+          remotes::install_github(
+            c("rootcoder007/rmorie-bricklayer@v1.1.1",
+              "rootcoder007/rmoriedata"),
+            upgrade = "never"
+          )
         shell: Rscript {0}
 
       - name: build with the sanitizers on
