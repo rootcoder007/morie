@@ -35,6 +35,14 @@ jobs:
     timeout-minutes: 120
     env:
       LIBOQS_TAG: "0.15.0"
+    strategy:
+      fail-fast: false
+      matrix:
+        # both paths are real: the native one is what every other workflow
+        # exercises, and the liboqs one is where the December 2026 finding was,
+        # so neither can stand in for the other
+        path: [native, liboqs]
+    name: asan-${{ matrix.path }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -46,6 +54,7 @@ jobs:
           use-public-rspm: true
 
       - name: liboqs, built at the tag this job pins
+        if: matrix.path == 'liboqs'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
@@ -62,7 +71,10 @@ jobs:
 
       - name: the dependencies these tests need
         run: |
-          install.packages(c("Rcpp", "RcppArmadillo", "testthat"),
+          # rmoriebricklayer and rmoriedata are Imports and are on CRAN; the
+          # native path is bricklayer's own SLH-DSA and HQC
+          install.packages(c("Rcpp", "RcppArmadillo", "testthat",
+                             "rmoriebricklayer", "rmoriedata"),
                            repos = "https://cloud.r-project.org")
         shell: Rscript {0}
 
@@ -81,6 +93,7 @@ jobs:
         shell: bash
 
       - name: the liboqs port really compiled
+        if: matrix.path == 'liboqs'
         # this loads the instrumented library, so it needs the same preload
         env:
           LD_PRELOAD: /usr/lib/x86_64-linux-gnu/libasan.so.8
@@ -96,6 +109,32 @@ jobs:
             }
             if (grepl("SPHINCS", got$slhdsa)) {
               stop("SPHINCS+ resolved where SLH-DSA was asked for")
+            }
+          '
+
+      - name: the native path is what this leg tests
+        if: matrix.path == 'native'
+        env:
+          LD_PRELOAD: /usr/lib/x86_64-linux-gnu/libasan.so.8
+          ASAN_OPTIONS: detect_leaks=0:abort_on_error=1
+        run: |
+          # bricklayer carries its own SLH-DSA and HQC, so this leg needs no
+          # external library. It fails if liboqs turned up anyway, because then
+          # it would be repeating the other leg under a name that says native.
+          Rscript -e '
+            if (isTRUE(morie::morie_crypto_liboqs_available())) {
+              stop("liboqs is present on the native leg: this leg is not",
+                   " testing the path it claims")
+            }
+            got <- morie::morie_crypto_pqc_algorithms()
+            cat("native slhdsa:", got$slhdsa, " hqc:", got$hqc, "\n")
+            if (grepl("SPHINCS", got$slhdsa)) {
+              stop("SPHINCS+ resolved where SLH-DSA was asked for")
+            }
+            k <- morie::morie_crypto_slhdsa_keygen()
+            sg <- morie::morie_crypto_slhdsa_sign(k$sk, charToRaw("x"))
+            if (!isTRUE(morie::morie_crypto_slhdsa_verify(k$pk, charToRaw("x"), sg))) {
+              stop("the native SLH-DSA round trip did not verify")
             }
           '
 
