@@ -58,6 +58,10 @@ COPY pyproject.toml README.md CMakeLists.txt LICENSE ./
 COPY scripts/bundle_fn.py ./scripts/bundle_fn.py
 COPY libmorie/ ./libmorie/
 COPY src/ ./src/
+# the wheel's CMakeLists lists capi/pq as sources (the vendored post-quantum
+# cores), so the build context has to carry them or CMake fails to generate:
+# "CMake Error ... capi/pq/morie_pq_api.cpp" and then "Failed to build morie"
+COPY capi/ ./capi/
 
 RUN --mount=type=cache,target=/root/.cache/pip,sharing=locked \
     pip install --root-user-action=ignore --prefix=/install . \
