@@ -31,17 +31,16 @@ def fn(lines, start_pat, label):
         if re.match(start_pat, line):
             for j in range(i + 1, len(lines)):
                 if lines[j] == "}":
-                    return "\n".join(lines[i:j + 1])
+                    return "\n".join(lines[i : j + 1])
             raise SystemExit(f"{label}: no closing brace after line {i + 1}")
     raise SystemExit(f"{label}: definition not found")
 
 
 def ns_block(lines, label):
     """The contents of the file's first anonymous namespace."""
-    start = next(i for i, l in enumerate(lines) if l == "namespace {")
-    end = next(i for i in range(start + 1, len(lines))
-               if lines[i].startswith("}  // namespace"))
-    return "\n".join(lines[start + 1:end]), label
+    start = next(i for i, line in enumerate(lines) if line == "namespace {")
+    end = next(i for i in range(start + 1, len(lines)) if lines[i].startswith("}  // namespace"))
+    return "\n".join(lines[start + 1 : end]), label
 
 
 core, digest, mgf1 = read(CORE), read(DIGEST), read(MGF1)
@@ -61,7 +60,7 @@ parts = [
     ("mgf1", fn(mgf1, r"^void rmbl_mgf1_shax\(", "mgf1")),
 ]
 
-header = '''/* SPDX-License-Identifier: AGPL-3.0-or-later
+header = """/* SPDX-License-Identifier: AGPL-3.0-or-later
  *
  * SHA-2, HMAC and MGF1 for the post-quantum cores, taken from
  * rmoriebricklayer's src/rmbl_core.cpp, src/rmbl_digest.cpp and
@@ -93,7 +92,7 @@ void rmbl_sha512_finish(const uint64_t state_in[8], size_t prefix_blocks,
 
 namespace {
 
-'''
+"""
 
 body = header
 body += sha256_internals + "\n\n"
@@ -103,7 +102,7 @@ body += "}  // namespace\n\n"
 # would be a different symbol and fail to link
 body += 'extern "C" {\n\n'
 body += "\n\n".join(p for _, p in parts) + "\n\n"
-body += '}  /* extern "C" */\n' 
+body += '}  /* extern "C" */\n'
 
 with open(OUT, "w") as fh:
     fh.write(body)

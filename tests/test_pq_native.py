@@ -27,9 +27,7 @@ from morie.crypto import (
     slhdsa_available,
 )
 
-pytestmark = pytest.mark.skipif(
-    not slhdsa_available(), reason="this build has no compiled post-quantum core"
-)
+pytestmark = pytest.mark.skipif(not slhdsa_available(), reason="this build has no compiled post-quantum core")
 
 SEED = bytes(range(1, 49))
 

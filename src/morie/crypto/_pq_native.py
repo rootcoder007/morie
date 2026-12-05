@@ -45,8 +45,7 @@ def _pq():
     pq = getattr(_core, "pq", None)
     if pq is None:  # pragma: no cover - depends on the build
         raise RuntimeError(
-            "this build of morie was compiled without the post-quantum core; "
-            "rebuild with capi/pq on the source list"
+            "this build of morie was compiled without the post-quantum core; rebuild with capi/pq on the source list"
         )
     return pq
 
@@ -84,15 +83,11 @@ def slhdsa128s_keygen(seed: bytes | None = None) -> tuple[bytes, bytes]:
     if seed is None:
         seed = os.urandom(p.SLH_SEED_BYTES)
     if len(seed) != p.SLH_SEED_BYTES:
-        raise ValueError(
-            f"SLH-DSA seed must be {p.SLH_SEED_BYTES} bytes, got {len(seed)}"
-        )
+        raise ValueError(f"SLH-DSA seed must be {p.SLH_SEED_BYTES} bytes, got {len(seed)}")
     return p.slhdsa128s_keygen(bytes(seed))
 
 
-def slhdsa128s_sign(
-    sk: bytes, message: bytes, opt_rand: bytes | None = None
-) -> bytes:
+def slhdsa128s_sign(sk: bytes, message: bytes, opt_rand: bytes | None = None) -> bytes:
     """Sign ``message`` with a 64-byte secret key.
 
     ``opt_rand`` is the ``optrand`` of FIPS 205: leave it out for a fresh random
@@ -102,9 +97,7 @@ def slhdsa128s_sign(
     if opt_rand is None:
         opt_rand = os.urandom(p.SLH_RAND_BYTES)
     if len(opt_rand) != p.SLH_RAND_BYTES:
-        raise ValueError(
-            f"SLH-DSA randomness must be {p.SLH_RAND_BYTES} bytes, got {len(opt_rand)}"
-        )
+        raise ValueError(f"SLH-DSA randomness must be {p.SLH_RAND_BYTES} bytes, got {len(opt_rand)}")
     return p.slhdsa128s_sign(bytes(sk), bytes(message), bytes(opt_rand))
 
 
@@ -124,15 +117,11 @@ def hqc128_keygen(seed: bytes | None = None) -> tuple[bytes, bytes]:
     if seed is None:
         seed = os.urandom(p.HQC_SEED_BYTES)
     if len(seed) != p.HQC_SEED_BYTES:
-        raise ValueError(
-            f"HQC seed must be {p.HQC_SEED_BYTES} bytes, got {len(seed)}"
-        )
+        raise ValueError(f"HQC seed must be {p.HQC_SEED_BYTES} bytes, got {len(seed)}")
     return p.hqc128_keygen(bytes(seed))
 
 
-def hqc128_encaps(
-    ek: bytes, message: bytes | None = None, salt: bytes | None = None
-) -> tuple[bytes, bytes]:
+def hqc128_encaps(ek: bytes, message: bytes | None = None, salt: bytes | None = None) -> tuple[bytes, bytes]:
     """Encapsulate: ``(ciphertext, shared_secret)``.
 
     ``message`` and ``salt`` exist so a test can reproduce a ciphertext; in use
