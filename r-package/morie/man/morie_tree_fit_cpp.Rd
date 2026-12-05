@@ -5,7 +5,8 @@
 \alias{morie_tree_fit_cpp}
 \title{Grow one regression / second-order tree (compiled)}
 \usage{
-morie_tree_fit_cpp(X, g, h, max_depth, min_node, mtry, lambda, alpha, gamma_pen) 
+morie_tree_fit_cpp(X, g, h, max_depth, min_node, mtry, lambda, alpha, gamma_pen,
+                    cnt = numeric(0))
 }
 \description{
 Grow one regression / second-order tree (compiled)
@@ -20,6 +21,7 @@ Grow one regression / second-order tree (compiled)
 \item{lambda}{Argument \code{lambda}; see Usage.}
 \item{alpha}{Argument \code{alpha}; see Usage.}
 \item{gamma_pen}{Argument \code{gamma_pen}; see Usage.}
+\item{cnt}{Row counts, when the caller already holds them. \code{numeric(0)}, the default, lets the builder count; the path that fits on aggregated rows passes them in.}
 }
 \value{
 The value of \code{.Call}.
