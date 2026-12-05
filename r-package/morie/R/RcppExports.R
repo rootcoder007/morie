@@ -97,6 +97,14 @@
     .Call(`_morie_morie_crypto_hqc128_decaps`, sk_sxp, ct_sxp)
 }
 
+.morie_slhdsa128s_algorithm_impl <- function() {
+    .Call(`_morie_morie_crypto_slhdsa128s_algorithm`)
+}
+
+.morie_hqc128_algorithm_impl <- function() {
+    .Call(`_morie_morie_crypto_hqc128_algorithm`)
+}
+
 .morie_sodium_available_impl <- function() {
     .Call(`_morie_morie_crypto_sodium_available`)
 }

@@ -35,10 +35,17 @@ nanobind_add_module(_core NB_STATIC
   libmorie/linalg_bind.cpp
   libmorie/siu_bind.cpp
   libmorie/siu/siu_parse.cpp
-  libmorie/siu/siu_resolve.cpp)
+  libmorie/siu/siu_resolve.cpp
+  libmorie/pq_bind.cpp
+  capi/pq/morie_pq_api.cpp
+  capi/pq/rmbl_sha_portable.cpp
+  capi/pq/rmbl_keccak_portable.cpp)
 
 # Land the compiled module inside the morie package: morie/_core*.so,
 # importable as ``morie._core``.
+# the vendored cores include each other by bare filename
+target_include_directories(_core PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/capi/pq)
+
 install(TARGETS _core LIBRARY DESTINATION morie)
 
 # --- Bundle morie.fn (keep the wheel from shipping ~73k loose files) ---------

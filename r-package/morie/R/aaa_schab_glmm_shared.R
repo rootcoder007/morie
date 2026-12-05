@@ -936,7 +936,7 @@
 #'
 #' @param n_time Coerced to integer by the body, with \code{as.integer}.
 #' @param order Coerced to integer by the body, with \code{as.integer}. Defaults to \code{1L}.
-#' @return The value of \code{%*%}.
+#' @return The value of \code{\%*\%}.
 #' @export
 #' @keywords internal
 .schab_random_walk_structure <- function(n_time, order = 1L) {

@@ -17,8 +17,9 @@ Three kinds of key, as in the R package:
 The key objects, signatures and the used-index record are the R package's
 own (see :mod:`morie.capsule._pq`): a bundle signed here verifies with
 ``cpsbndlvrf()`` and the rmbl-action, and one signed there verifies here.
-Bundles signed with SLH-DSA keys are verified by the R package; here their
-signature row fails with that said.
+Bundles signed with SLH-DSA keys are verified here as of 1.5.5, through the
+compiled core, and a build without that core says so rather than failing the
+row.
 """
 
 from __future__ import annotations

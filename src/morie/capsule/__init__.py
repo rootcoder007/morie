@@ -17,7 +17,7 @@ read and verified by the R package rmoriebricklayer (``vrfcps()``,
   secret (``hmac``), an ML-DSA key (``ML-DSA-44``, ``ML-DSA-65``,
   ``ML-DSA-87``) or an XMSS key (``xmss-sha256``), byte-compatible with
   ``fipskg()``, ``pqckg()`` and ``cpssign()``. Bundles signed with SLH-DSA
-  keys are verified by the R package and the action, not here.
+  keys are verified here, through the compiled core.
 * Drift: :func:`drift`, :func:`benford`.
 
 The same commands are on the command line as ``morie capsule init | pin |

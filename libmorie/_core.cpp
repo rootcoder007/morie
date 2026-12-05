@@ -25,6 +25,7 @@
 namespace nb = nanobind;
 
 void register_siu(nb::module_ &m);
+void register_pq(nb::module_ &m);
 using namespace nb::literals;
 
 namespace {
@@ -67,4 +68,6 @@ NB_MODULE(_core, m) {
     register_linalg(m);
     // SIU director's-report parser (vendored from rmoriebricklayer).
     register_siu(m);
+    // Post-quantum signatures and KEM (vendored from rmoriebricklayer).
+    register_pq(m);
 }

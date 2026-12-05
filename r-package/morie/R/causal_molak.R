@@ -23,7 +23,7 @@
 #' See the file header for the source the module follows.
 #'
 #' @param a A matrix; passed to \code{dim}.
-#' @return The value of \code{%*%}.
+#' @return The value of \code{\%*\%}.
 #' @export
 #' @examples
 #' A <- matrix(c(4, 1, 0.5, 1, 3, 0.8, 0.5, 0.8, 2), nrow = 3)
