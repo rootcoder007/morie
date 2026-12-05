@@ -1,0 +1,115 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# The post-quantum code under AddressSanitizer and UndefinedBehaviorSanitizer.
+#
+# Why this job exists rather than trusting the other workflows: none of them
+# installs liboqs, so the package builds with MORIE_HAVE_LIBOQS undefined and
+# every PQC test takes the native fallback. The file the security report of
+# December 2026 found a use-after-free in is inside `#ifdef MORIE_HAVE_LIBOQS`
+# and was never compiled in CI at all. This job compiles it, with the sanitizers
+# on, and runs the suites that exercise it.
+#
+# liboqs is built from a pinned release rather than taken from a distribution:
+# the SLH-DSA spellings differ by version (0.15 and later have
+# SLH_DSA_PURE_SHA2_128S), so a moving target would make a failure here mean
+# "the runner's liboqs changed" instead of "the package changed".
+name: sanitizers
+
+on:
+  push:
+    branches: [main, "release/**"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sanitizers-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  asan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      LIBOQS_TAG: "0.15.0"
+      # R is not instrumented, so the sanitizer runtime is loaded into it by
+      # hand. Leaks are off because R leaks at exit and every report would be
+      # R's own.
+      LD_PRELOAD: /usr/lib/x86_64-linux-gnu/libasan.so.8
+      ASAN_OPTIONS: detect_leaks=0:abort_on_error=1:strict_string_checks=1
+      UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+
+      - name: liboqs, built at the tag this job pins
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            cmake ninja-build libssl-dev pkg-config
+          git clone --depth 1 --branch "$LIBOQS_TAG" \
+            https://github.com/open-quantum-safe/liboqs.git /tmp/liboqs
+          cmake -S /tmp/liboqs -B /tmp/liboqs/build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release -DOQS_BUILD_ONLY_LIB=ON \
+            -DOQS_USE_OPENSSL=ON -DBUILD_SHARED_LIBS=ON
+          cmake --build /tmp/liboqs/build
+          sudo cmake --install /tmp/liboqs/build
+          sudo ldconfig
+          pkg-config --modversion liboqs
+
+      - name: the dependencies these tests need
+        run: |
+          install.packages(c("Rcpp", "RcppArmadillo", "testthat"),
+                           repos = "https://cloud.r-project.org")
+        shell: Rscript {0}
+
+      - name: build with the sanitizers on
+        run: |
+          # -g keeps the line numbers the report cites, and
+          # -fno-omit-frame-pointer is what makes a stack trace readable
+          mkdir -p ~/.R
+          cat > ~/.R/Makevars <<'MK'
+          CXXFLAGS = -O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined
+          CFLAGS = -O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined
+          LDFLAGS = -fsanitize=address,undefined
+          MK
+          R CMD INSTALL --no-docs --no-byte-compile --preclean .
+        working-directory: r-package/morie
+        shell: bash
+
+      - name: the liboqs port really compiled
+        run: |
+          # a build that quietly fell back to the native path would make the
+          # rest of the job meaningless, so this is checked rather than assumed
+          Rscript -e '
+            got <- morie::morie_crypto_pqc_algorithms()
+            cat("slhdsa:", got$slhdsa, " hqc:", got$hqc, "\n")
+            if (is.na(got$slhdsa)) {
+              stop("no liboqs: the post-quantum port was not compiled")
+            }
+            if (grepl("SPHINCS", got$slhdsa)) {
+              stop("SPHINCS+ resolved where SLH-DSA was asked for")
+            }
+          '
+
+      - name: the post-quantum suites, with the sanitizers watching
+        run: |
+          Rscript -e '
+            library(testthat)
+            files <- c("test-crypto-pqc.R", "test-crypto-pqc-roundtrip.R",
+                       "test-pqc-native.R", "test-crypto-pqc-extra-hardening.R")
+            for (f in files) {
+              cat("==", f, "\n")
+              test_file(file.path("r-package/morie/tests/testthat", f),
+                        reporter = "summary")
+            }
+          '
