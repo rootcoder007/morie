@@ -97,6 +97,12 @@ jobs:
         shell: Rscript {0}
 
       - name: build with the sanitizers on
+        # R CMD INSTALL loads the package at the end to check it can, and that
+        # load happens in an R that is not instrumented: without the preload it
+        # stops with "ASan runtime does not come first in initial library list"
+        env:
+          LD_PRELOAD: /usr/lib/x86_64-linux-gnu/libasan.so.8
+          ASAN_OPTIONS: detect_leaks=0:abort_on_error=1
         run: |
           # -g keeps the line numbers the report cites, and
           # -fno-omit-frame-pointer is what makes a stack trace readable
