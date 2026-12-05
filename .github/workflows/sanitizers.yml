@@ -35,12 +35,6 @@ jobs:
     timeout-minutes: 120
     env:
       LIBOQS_TAG: "0.15.0"
-      # R is not instrumented, so the sanitizer runtime is loaded into it by
-      # hand. Leaks are off because R leaks at exit and every report would be
-      # R's own.
-      LD_PRELOAD: /usr/lib/x86_64-linux-gnu/libasan.so.8
-      ASAN_OPTIONS: detect_leaks=0:abort_on_error=1:strict_string_checks=1
-      UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
     steps:
       - uses: actions/checkout@v4
         with:
@@ -87,6 +81,10 @@ jobs:
         shell: bash
 
       - name: the liboqs port really compiled
+        # this loads the instrumented library, so it needs the same preload
+        env:
+          LD_PRELOAD: /usr/lib/x86_64-linux-gnu/libasan.so.8
+          ASAN_OPTIONS: detect_leaks=0:abort_on_error=1
         run: |
           # a build that quietly fell back to the native path would make the
           # rest of the job meaningless, so this is checked rather than assumed
@@ -102,6 +100,16 @@ jobs:
           '
 
       - name: the post-quantum suites, with the sanitizers watching
+        # The preload belongs on this step alone. R is not instrumented, so
+        # ASan has to be loaded into it by hand here; putting it on the job
+        # instead injected it into every R process, including the
+        # R CMD INSTALL of Rcpp and testthat, where it reported overflows
+        # inside R's own code and the installs died. Leaks are off because
+        # R leaks at exit and every report would be R's.
+        env:
+          LD_PRELOAD: /usr/lib/x86_64-linux-gnu/libasan.so.8
+          ASAN_OPTIONS: detect_leaks=0:abort_on_error=1:strict_string_checks=1
+          UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
         run: |
           Rscript -e '
             library(testthat)
