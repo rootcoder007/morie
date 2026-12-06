@@ -295,6 +295,9 @@ struct Solver {
 Kernel make_kernel(const NumericMatrix& X, int type, double gamma,
                    double coef0, double degree) {
   Kernel k;
+  // the same empty-matrix case as morie_tree_fit_cpp: &X[0] of a matrix with no
+  // values is undefined, and a kernel over no rows is not a kernel
+  if (X.size() < 1) Rcpp::stop("the design matrix must have at least one value");
   k.X = &X[0];
   k.l = X.nrow();
   k.n = X.ncol();

@@ -214,6 +214,11 @@ List morie_tree_fit_cpp(NumericMatrix X, NumericVector g, NumericVector h,
                         double lambda, double alpha, double gamma_pen,
                         NumericVector cnt = NumericVector(0)) {
   const int n = X.nrow(), p = X.ncol();
+  // &X[0] of an empty matrix is R's subscript out of bounds: a warning, and an
+  // error under options(warn = 2). Fitting a tree to no rows has no meaning, so
+  // it is refused here rather than reached below.
+  if (n < 1 || p < 1)
+    Rcpp::stop("morie_tree_fit_cpp: the design matrix must have at least one row and one column (got %d x %d)", n, p);
   std::vector<std::vector<int> > ord = column_orders(X);
   std::vector<std::vector<int> > rk(p, std::vector<int>(n));
   for (int j = 0; j < p; ++j)
