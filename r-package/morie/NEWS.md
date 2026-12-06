@@ -1,8 +1,11 @@
 # morie 1.5.5 - 2026-12-03
 
 * The bundled R package's liboqs SLH-DSA and HQC wrappers no longer substitute a different construction, read a freed algorithm object, or hand liboqs a public key without checking its length. `morie_crypto_slhdsa_verify()` rejects a public key or signature that is not the algorithm's own size, instead of passing a pointer whose fixed span liboqs then reads (short or empty key material was an out-of-bounds read and a crash). An invalid secret-key length is reported from a size captured before `OQS_SIG_free()`, not from the freed struct; the HQC encapsulation path had the same post-free read. A liboqs without SLH-DSA now says so rather than falling back to SPHINCS+, which is a different scheme (pre-FIPS-205 domain separation) with identical key and signature sizes, so a build that fell back produced signatures that no SLH-DSA implementation verified while nothing reported the change. New `morie_crypto_pqc_algorithms()` reports the identifier each PQC entry point actually resolved, and an HQC revision older than HQC-1 warns once instead of passing for it. The pure-Python implementations in `morie.crypto` are not affected: they raise on a wrong-size key rather than reading past one.
+* The Python package answered `TRUE` to a malformed signature. `lamport_verify()` compared inside `all(... for i in range(len(pk)))`; an empty public key made that range empty, and `all()` of nothing is `True`, so an empty signature verified under an empty key. A signature shorter than the key raised `IndexError` where the answer is no. `wots_verify()` raised `IndexError` on a signature shorter than the key and silently ignored one that was longer. Both refuse such input now; the honest and tampered cases are unchanged. Held by `tests/test_hashsig_malformed.py`.
+* The bundled R package carried two of the same defects as the rmorie files it is copied from: an unguarded `memcpy(&out[0], ...)` for a zero-length plaintext, and an unguarded `&signature[0]` in ML-DSA verify. Both are guarded now.
+* These were found by sweeping for the pattern rather than only the lines in the report, and they predate 1.5.5.
 * Version kept in step with the Python package (1.5.5).
-* Thanks to Liheng Ji (Ant Group and Tsinghua University) for the private report of these three issues, found in a review of the 1.2.4 source; all three were still present in 1.5.4.
+* Thanks to Liheng Ji (Ant Group and Tsinghua University) for the report of these three issues, found in a review of the 1.2.4 source; all three were still present in 1.5.4.
 
 # morie 1.5.4
 
