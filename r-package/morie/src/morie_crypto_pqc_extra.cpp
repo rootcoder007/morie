@@ -35,17 +35,16 @@ struct ResolvedKem {
   const char* name;
 };
 
-// SLH-DSA-SHA2-128s under the two liboqs spellings that denote this
-// algorithm: the FIPS 205 identifier used from 0.15 on, and the
-// hyphenated spelling of 0.13-0.14. SPHINCS+ is deliberately absent. It
+// SLH-DSA-SHA2-128s under its liboqs identifier, which first appears in
+// liboqs 0.15 (0.13 and 0.14 ship only SPHINCS+). SPHINCS+ is deliberately
+// absent. It
 // is a different scheme (pre-FIPS-205 domain separation) with the same
 // key and signature sizes, so falling back to it produces signatures
 // that no SLH-DSA implementation verifies while nothing at this level
 // reports the change. A liboqs without SLH-DSA gets an explicit error.
 ResolvedSig new_slhdsa128s() {
   static const char* names[] = {
-    "SLH_DSA_PURE_SHA2_128S",       // liboqs >= 0.15 (FIPS 205)
-    "SLH-DSA-SHA2-128s"};           // liboqs 0.13 - 0.14
+    "SLH_DSA_PURE_SHA2_128S"};      // liboqs >= 0.15 (FIPS 205)
   for (const char* n : names) {
     if (OQS_SIG* s = OQS_SIG_new(n)) return ResolvedSig{s, n};
   }
@@ -109,7 +108,7 @@ SEXP morie_crypto_slhdsa128s_keygen() {
   if (r.sig == nullptr)
     Rcpp::stop("this liboqs build does not include SLH-DSA-SHA2-128s "
                "(SPHINCS+ is a different scheme and is not substituted "
-               "for it); install a liboqs >= 0.13 or use the native "
+               "for it); install a liboqs >= 0.15 or use the native "
                "implementation in rmoriebricklayer");
   RawVector pk(r.sig->length_public_key);
   RawVector sk(r.sig->length_secret_key);
@@ -133,7 +132,7 @@ SEXP morie_crypto_slhdsa128s_sign(SEXP sk_sxp, SEXP message_sxp) {
   if (r.sig == nullptr)
     Rcpp::stop("this liboqs build does not include SLH-DSA-SHA2-128s "
                "(SPHINCS+ is a different scheme and is not substituted "
-               "for it); install a liboqs >= 0.13 or use the native "
+               "for it); install a liboqs >= 0.15 or use the native "
                "implementation in rmoriebricklayer");
   // Read the size the message needs before the algorithm object is
   // released: after OQS_SIG_free() the struct is gone, so an error that
@@ -173,7 +172,7 @@ SEXP morie_crypto_slhdsa128s_verify(SEXP pk_sxp, SEXP message_sxp,
   if (r.sig == nullptr)
     Rcpp::stop("this liboqs build does not include SLH-DSA-SHA2-128s "
                "(SPHINCS+ is a different scheme and is not substituted "
-               "for it); install a liboqs >= 0.13 or use the native "
+               "for it); install a liboqs >= 0.15 or use the native "
                "implementation in rmoriebricklayer");
   // OQS_SIG_verify() takes no length for the public key and reads the
   // algorithm's fixed span from it, so a short or empty vector would be
