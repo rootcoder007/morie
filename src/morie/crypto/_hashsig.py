@@ -56,12 +56,23 @@ def lamport_verify(message: bytes, signature: list[bytes], pk: list[list[bytes]]
     """
     digest = _sha256(message)
     n = len(pk)
+    # One hash value per bit of the digest. An empty public key gives n = 0,
+    # the comparison below then runs zero times, and all() of nothing is True:
+    # an empty signature verified. A signature shorter than the key raised
+    # IndexError where the answer is no. Both shapes are checked first.
+    if n == 0 or len(signature) != n:
+        return False
     bits = []
     for byte in digest:
         for i in range(8):
             bits.append((byte >> i) & 1)
     bits = bits[:n]
-    return all(_sha256(signature[i]) == pk[i][bits[i]] for i in range(n))
+    try:
+        return all(_sha256(signature[i]) == pk[i][bits[i]] for i in range(n))
+    except (IndexError, TypeError):
+        # a key entry with fewer than two halves, or a signature entry that is
+        # not bytes: malformed input is a no, not a traceback
+        return False
 
 
 def wots_keygen(n: int = 32, w: int = 16) -> tuple[list[bytes], list[bytes]]:
@@ -130,6 +141,10 @@ def wots_verify(message: bytes, signature: list[bytes], pk: list[bytes], w: int 
     cs_vals = _base_w(cs_bytes, w, l2)
 
     vals = msg_vals + cs_vals
+    # one signature element and one public-key element per base-w digit; a
+    # shorter list raised IndexError, and a longer one was silently ignored
+    if len(signature) != len(vals) or len(pk) != len(vals):
+        return False
     for i in range(len(vals)):
         remaining = w - 1 - vals[i]
         computed_pk = _chain(signature[i], remaining, n)

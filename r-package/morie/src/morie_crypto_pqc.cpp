@@ -231,6 +231,14 @@ bool morie_crypto_mldsa65_verify(SEXP pk_sxp, SEXP message_sxp,
   }
   const unsigned char* msg_ptr =
       (message.size() > 0) ? &message[0] : nullptr;
+  // A signature of the wrong length cannot verify, and it must answer false
+  // rather than be passed on. Taking &signature[0] of an empty vector is an
+  // R subscript out of bounds: it warns, and under options(warn = 2) it turns a
+  // false answer into an error. The rmorie copy of this file had the same line.
+  if ((std::size_t) signature.size() != sig->length_signature) {
+    OQS_SIG_free(sig);
+    return false;
+  }
   OQS_STATUS rc = OQS_SIG_verify(sig, msg_ptr, message.size(),
                                     &signature[0], signature.size(),
                                     &pk[0]);
