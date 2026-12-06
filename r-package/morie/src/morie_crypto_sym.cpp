@@ -131,7 +131,10 @@ SEXP morie_crypto_chacha20poly1305_decrypt(
     Rcpp::stop("ChaCha20-Poly1305 decrypt failed: bad tag, key, or nonce");
   pt.resize(pt_len);
   RawVector out(pt_len);
-  std::memcpy(&out[0], pt.data(), pt_len);
+  // A correctly sealed empty message decrypts to zero bytes, and &out[0] of an
+  // empty RawVector is R's subscript-out-of-bounds warning (an error under
+  // options(warn = 2)). The rmorie copy of this file had the same line.
+  if (pt_len) std::memcpy(&out[0], pt.data(), pt_len);
   return out;
 #else
   Rcpp::stop("morie was built without libsodium");
