@@ -113,7 +113,7 @@ test_that("request_completion needs neither httr2 nor jsonlite", {
   )
   sent <- NULL
   testthat::local_mocked_bindings(
-    .morie_llm_http = function(url, body = NULL, headers = character(), timeout = 30) {
+    .morie_llm_http = function(url, body = NULL, headers = character(), timeout = 30, ...) {
       sent <<- .morie_from_json(body, simplifyVector = FALSE)
       list(status = 200L, body = '{"choices":[{"message":{"content":"ok"}}]}')
     }
