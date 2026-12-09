@@ -69,6 +69,11 @@ jobs:
   analyze-liboqs:
     name: Analyze (c-cpp, with liboqs)
     runs-on: ubuntu-24.04
+    permissions:
+      security-events: write   # upload analysis results
+      contents: read           # checkout
+      actions: read
+      packages: read           # fetch CodeQL query packs
     timeout-minutes: 90
     env:
       LIBOQS_TAG: "0.15.0"
