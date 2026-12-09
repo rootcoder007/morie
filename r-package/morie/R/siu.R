@@ -1505,7 +1505,7 @@ morie_siu_compare <- function(case_number, external,
       # server wants one) MORIE_LLM_API_KEY.
       env_required = "MORIE_LLM_BASE_URL",
       build = function(env, prompt) {
-        base <- sub("/+$", "", env[["MORIE_LLM_BASE_URL"]])
+        base <- sub("/+$", "", .morie_url_scheme(env[["MORIE_LLM_BASE_URL"]]))
         headers <- list("content-type" = "application/json")
         key <- .morie_llm_setting("own.key") %||% ""  # MORIE_LLM_API_KEY, else `rmorie config set own.key`
         if (nzchar(key)) {
@@ -1585,6 +1585,9 @@ morie_siu_compare <- function(case_number, external,
   env <- setNames(list(env_val), p$env_required)
   req_spec <- p$build(env, prompt)
   hdr <- if (is.null(req_spec$headers)) character() else paste0(names(req_spec$headers), ": ", unlist(req_spec$headers))
+  .morie_url_key_check(req_spec$url, .morie_has_key_header(hdr),
+                       switch(p$env_required, OLLAMA_HOST_OR_DEFAULT = "OLLAMA_HOST (ollama.url)",
+                              MORIE_LLM_BASE_URL = "MORIE_LLM_BASE_URL (own.url)", p$env_required))
   resp <- .morie_http_post_with_status(req_spec$url, as.character(.morie_to_json(req_spec$body, auto_unbox = TRUE)),
                                        "application/json", timeout_s = as.integer(timeout_s), headers = hdr)
   if (resp$status_code == 0L) {

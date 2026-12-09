@@ -6,6 +6,7 @@ import pytest
 
 pytest.importorskip("bs4")  # morie.siu imports the bs4-based scraper parser
 
+from morie import _https  # noqa: E402
 from morie.siu import llm  # noqa: E402
 from morie.siu.__main__ import main as siu_cli  # noqa: E402
 from morie.siu.audit import siu_audit_panel  # noqa: E402
@@ -69,8 +70,15 @@ def test_backend_resolution(monkeypatch):
     monkeypatch.setenv("MORIE_LLM_API", "openai")
     monkeypatch.setenv("LLM_API_BASE_URL", "http://vllm:8000")
     monkeypatch.setenv("LLM_API_KEY", "k3")
-    b = llm.resolve()
+    monkeypatch.delenv("MORIE_LLM_ALLOW_HTTP", raising=False)
+    with pytest.raises(ValueError, match="LLM_API_BASE_URL"):  # a key over plain http to another host
+        llm.resolve()
+    monkeypatch.setenv("MORIE_LLM_ALLOW_HTTP", "1")
+    monkeypatch.setattr(_https, "_warned", False)
+    with pytest.warns(UserWarning, match="MORIE_LLM_ALLOW_HTTP=1"):
+        b = llm.resolve()
     assert (b.api, b.base, b.key) == ("openai", "http://vllm:8000/v1", "k3")
+    monkeypatch.delenv("MORIE_LLM_ALLOW_HTTP")
     with pytest.raises(ValueError):
         llm.resolve(api="grpc")
     assert llm.list_models(chat=lambda m, p: "x") == []

@@ -52,6 +52,7 @@
   } else {
     character()
   }
+  .morie_url_key_check(url, length(headers) > 0L, "the portal URL")
   if (!is.null(user_agent) && nzchar(user_agent)) {
     headers <- c(headers, paste0("User-Agent: ", user_agent))
   }
@@ -392,6 +393,7 @@ morie_ingest_ckan_read_resource <- function(portal,
   } else {
     character()
   }
+  .morie_url_key_check(url, length(headers) > 0L, "the resource URL")
   tryCatch({
     bytes <- .morie_dataset_http_bytes(url,
                                          headers = headers,

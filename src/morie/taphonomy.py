@@ -38,6 +38,7 @@ from morie.fn import _array_core as np
 from morie.fn import _frame_core as pd
 from morie.fn._stats_core import norm
 
+from ._https import check_key_url
 from .causal import estimate_cate, estimate_irm
 from .sensitivity import e_value_d
 
@@ -1094,6 +1095,7 @@ def taphonomy_morphosource_search(
     key = _morphosource_key(api_key, required=False)
     req = urllib.request.Request(url)
     if key:
+        check_key_url(url, key, "MORPHOSOURCE_API_URL")
         req.add_header("Authorization", key)
     with urllib.request.urlopen(req) as r:  # noqa: S310 (fixed https base)
         parsed = json.load(r)["response"]
@@ -1139,6 +1141,7 @@ def taphonomy_morphosource_fetch(
     if use_category_other:
         body["use_category_other"] = use_category_other
     url = f"{_morphosource_api()}/download/{media_id}"
+    check_key_url(url, key, "MORPHOSOURCE_API_URL")
     req = urllib.request.Request(
         url,
         data=json.dumps(body).encode(),
@@ -1157,6 +1160,7 @@ def taphonomy_morphosource_fetch(
     dest = Path(dest) if dest is not None else Path(tempfile.gettempdir())
     dest.mkdir(parents=True, exist_ok=True)
     path = dest / f"morphosource_{media_id}.zip"
+    check_key_url(dl_url, key, "MorphoSource's download_url")
     dreq = urllib.request.Request(dl_url, headers={"Authorization": key})
     with urllib.request.urlopen(dreq) as r, open(path, "wb") as fh:  # noqa: S310
         while chunk := r.read(1 << 20):

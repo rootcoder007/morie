@@ -54,6 +54,7 @@ import httpx
 
 from . import llm_config as _cfg
 from . import providers as _providers
+from ._https import check_key_url
 from .cpads import cpads_contract
 from .llm_config import config, config_get, config_path, config_unset  # noqa: F401 -- public API
 from .modules import MODULE_SPECS
@@ -142,6 +143,7 @@ def _ollama_tags(timeout: float = _PROBE_TIMEOUT) -> list[dict] | None:
     tags: list[dict] | None = None
     if base:
         key = _ollama_key()
+        check_key_url(base, key, "OLLAMA_HOST (ollama.url)")
         try:
             resp = httpx.get(
                 f"{base}/api/tags",
@@ -923,6 +925,7 @@ def _request_completion(
         The raw ``httpx`` response object.
     """
     url = _chat_url(base_url)
+    check_key_url(url, api_key, "the base URL (LLM_API_BASE_URL / own.url, or OLLAMA_HOST / ollama.url)")
 
     headers: dict[str, str] = {"Content-Type": "application/json"}
     if api_key:
@@ -1059,6 +1062,7 @@ def _stream_completion(
         Each content delta as it arrives from the SSE stream.
     """
     url = _chat_url(base_url)
+    check_key_url(url, api_key, "the base URL (LLM_API_BASE_URL / own.url, or OLLAMA_HOST / ollama.url)")
     headers: dict[str, str] = {"Content-Type": "application/json"}
     if api_key:
         headers["Authorization"] = f"Bearer {api_key}"

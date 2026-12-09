@@ -55,6 +55,13 @@ static void siu_split_warning() {
     }
 }
 
+// MORIE_LLM_ALLOW_HTTP=1 let a key go over plain http to another host: say so
+// once per session (the core only queues the message; R warns from this thread).
+static void siu_http_warning() {
+    const std::string w = siu::llm::take_http_warning();
+    if (!w.empty()) Rcpp::warning("%s", w.c_str());
+}
+
 // The caps rmoriebricklayer's own entry points apply (rmbl_siu.cpp): a report
 // page is a few hundred KB, and the core's regexes run over text whose lines
 // normalize_text() has capped -- libstdc++'s regex executor recurses once per
@@ -135,6 +142,7 @@ Rcpp::String siu_core_get(const std::string& url, double timeout_s) {
 // [[Rcpp::export(.siu_core_backend)]]
 Rcpp::List siu_core_backend(const std::string& api, const std::string& base, const std::string& key) {
     const siu::llm::Backend b = siu::llm::resolve(make_backend(api, base, key, 300, 0));
+    siu_http_warning();
     return Rcpp::List::create(Rcpp::Named("api") = b.api, Rcpp::Named("base") = b.base,
                               Rcpp::Named("has_key") = !b.key.empty());
 }
@@ -142,6 +150,7 @@ Rcpp::List siu_core_backend(const std::string& api, const std::string& base, con
 // [[Rcpp::export(.siu_core_models)]]
 Rcpp::CharacterVector siu_core_models(const std::string& api, const std::string& base, const std::string& key) {
     const auto ms = siu::llm::list_models(make_backend(api, base, key, 300, 0));
+    siu_http_warning();
     Rcpp::CharacterVector out(ms.size());
     for (size_t i = 0; i < ms.size(); ++i) out[static_cast<R_xlen_t>(i)] = u8(ms[i]);
     return out;
@@ -151,12 +160,16 @@ Rcpp::CharacterVector siu_core_models(const std::string& api, const std::string&
 Rcpp::String siu_core_chat(const std::string& api, const std::string& base, const std::string& key,
                            const std::string& model, const std::string& prompt, double timeout_s,
                            double temperature) {
-    return u8(siu::llm::chat(make_backend(api, base, key, timeout_s, temperature), model, prompt));
+    const std::string out = siu::llm::chat(make_backend(api, base, key, timeout_s, temperature), model, prompt);
+    siu_http_warning();
+    return u8(out);
 }
 
 // [[Rcpp::export(.siu_core_default_model)]]
 Rcpp::String siu_core_default_model(const std::string& api, const std::string& base, const std::string& key) {
-    return u8(siu::audit::default_model(siu::llm::resolve(make_backend(api, base, key, 300, 0))));
+    const std::string out = siu::audit::default_model(siu::llm::resolve(make_backend(api, base, key, 300, 0)));
+    siu_http_warning();
+    return u8(out);
 }
 
 // [[Rcpp::export(.siu_core_panel)]]
@@ -189,5 +202,7 @@ Rcpp::String siu_core_panel(const std::string& report_text, const std::string& p
         };
         cfg.backend.thread_safe = false;
     }
-    return u8(siu::audit::run_panel(report_text, parsed_json, cfg));
+    const std::string out = siu::audit::run_panel(report_text, parsed_json, cfg);
+    siu_http_warning();
+    return u8(out);
 }

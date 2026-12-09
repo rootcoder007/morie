@@ -15,10 +15,13 @@ Empty fields fall back to the environment exactly as the C++ core does:
 ``MORIE_LLM_API`` (default ``ollama``); ``MORIE_LLM_BASE``, else
 ``OLLAMA_HOST`` / ``OLLAMA_BASE_URL`` (ollama) or ``OPENAI_BASE_URL`` /
 ``LLM_API_BASE_URL`` (openai), else ``http://localhost:11434`` or
-``http://localhost:8080/v1``; an openai base gets ``/v1`` appended unless it
-already ends in ``/v1``; ``MORIE_LLM_KEY``, else ``OLLAMA_API_KEY`` or
+``http://localhost:8080/v1``; a base without a scheme gets ``https://``, or
+``http://`` on this machine (localhost, 127.0.0.0/8, ::1); an openai base gets
+``/v1`` appended unless it already ends in ``/v1``; ``MORIE_LLM_KEY``, else ``OLLAMA_API_KEY`` or
 ``OPENAI_API_KEY`` / ``LLM_API_KEY``. HTTP 429/503 are retried with linear
-backoff (2 s, 4 s, ... six times), as in the C++ ``http`` layer.
+backoff (2 s, 4 s, ... six times), as in the C++ ``http`` layer. A key is never
+sent over plain ``http://`` to another host: :func:`resolve` raises unless
+``MORIE_LLM_ALLOW_HTTP=1`` (then it warns once).
 """
 
 from __future__ import annotations
@@ -30,6 +33,8 @@ import urllib.error
 import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass, replace
+
+from .._https import check_key_url, with_scheme
 
 __all__ = ["Backend", "chat", "default_model", "list_models", "resolve"]
 
@@ -49,11 +54,16 @@ class Backend:
 
 
 def _env(*names: str) -> str:
+    return _env_named(*names)[0]
+
+
+def _env_named(*names: str) -> tuple[str, str]:
+    """The first non-empty variable of ``names``: (value, name), or ("", "")."""
     for n in names:
         v = os.environ.get(n, "")
         if v:
-            return v
-    return ""
+            return v, n
+    return "", ""
 
 
 def resolve(b: Backend | None = None, **kw) -> Backend:
@@ -64,22 +74,27 @@ def resolve(b: Backend | None = None, **kw) -> Backend:
     >>> resolve(api="openai", base="https://openrouter.ai/api").base
     'https://openrouter.ai/api/v1'
     >>> resolve(api="ollama", base="gpu-box:11434/", key="k").base
-    'http://gpu-box:11434'
+    'https://gpu-box:11434'
+    >>> resolve(api="ollama", base="localhost:11434", key="k").base
+    'http://localhost:11434'
     """
     b = replace(b or Backend(), **kw)
     api = b.api or _env("MORIE_LLM_API") or "ollama"
     if api not in ("ollama", "openai"):
         raise ValueError('api must be "ollama" or "openai"')
-    base = b.base or _env("MORIE_LLM_BASE")
+    base, source = b.base, "the base argument"
     if not base:
-        base = (
-            _env("OLLAMA_HOST", "OLLAMA_BASE_URL") if api == "ollama" else _env("OPENAI_BASE_URL", "LLM_API_BASE_URL")
+        base, source = _env_named("MORIE_LLM_BASE")
+    if not base:
+        base, source = (
+            _env_named("OLLAMA_HOST", "OLLAMA_BASE_URL")
+            if api == "ollama"
+            else _env_named("OPENAI_BASE_URL", "LLM_API_BASE_URL")
         )
     if not base:
         base = "http://localhost:11434" if api == "ollama" else "http://localhost:8080/v1"
-    if not base.startswith("http"):
-        base = "http://" + base
-    base = base.rstrip("/")
+    # no scheme: https, or http on this machine ("http://" + any host sent keys in clear text, CWE-319)
+    base = with_scheme(base).rstrip("/")
     if api == "openai" and not base.endswith("/v1"):
         base += "/v1"
     key = b.key or (
@@ -87,6 +102,7 @@ def resolve(b: Backend | None = None, **kw) -> Backend:
         if api == "ollama"
         else _env("MORIE_LLM_KEY", "OPENAI_API_KEY", "LLM_API_KEY")
     )
+    check_key_url(base, key, source)
     return replace(b, api=api, base=base, key=key)
 
 

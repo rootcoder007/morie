@@ -106,7 +106,10 @@ siu::llm::Backend backend(int argc, char** argv, int start) {
     b.key = flag(argc, argv, start, "--key", "");
     b.timeout_s = std::stol(flag(argc, argv, start, "--timeout", "300"));
     b.temperature = std::stod(flag(argc, argv, start, "--temperature", "0"));
-    return siu::llm::resolve(b);
+    b = siu::llm::resolve(b);
+    const std::string w = siu::llm::take_http_warning();
+    if (!w.empty()) std::fprintf(stderr, "siu: warning: %s\n", w.c_str());
+    return b;
 }
 
 std::string strip_html(const std::string& h) {

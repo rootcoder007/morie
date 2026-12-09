@@ -31,7 +31,7 @@
   calls
 }
 
-test_that("the Ollama endpoint: switched off shows the default, a bare host gets http://", {
+test_that("the Ollama endpoint: switched off shows the default, a bare host gets https://", {
   .ll_sandbox()
   base <- .ll(".morie_llm_ollama_base")
   withr::local_envvar(OLLAMA_HOST = "off")
@@ -42,7 +42,9 @@ test_that("the Ollama endpoint: switched off shows the default, a bare host gets
   expect_identical(names(empty), c("name", "size_gb", "family", "parameter_size", "quantization"))
   expect_length(calls$urls, 0L)   # switched off: never asked
   withr::local_envvar(OLLAMA_HOST = "box.lan:11434/")
-  expect_identical(base(), "http://box.lan:11434")
+  expect_identical(base(), "https://box.lan:11434")  # http:// only on this machine
+  withr::local_envvar(OLLAMA_HOST = "localhost:11434")
+  expect_identical(base(), "http://localhost:11434")
 })
 
 test_that("the default model is the first the probe saw, or the server's first, or none", {

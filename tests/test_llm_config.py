@@ -256,11 +256,11 @@ def test_saved_settings_are_private_and_apply(xdg, monkeypatch):
     assert data["route"] == "ollama" and data["ollama.url"] == "192.168.1.20:11434"
     rows = {r["key"]: r for r in tab}
     assert rows["route"]["source"] == "saved" and rows["ollama.key"]["value"] == "set"
-    assert llm._ollama_base_url() == "http://192.168.1.20:11434"
+    assert llm._ollama_base_url() == "https://192.168.1.20:11434"  # no scheme, not this machine: https
     assert llm._ollama_model() == "qwen3:8b"
     assert providers.model("anthropic") == "claude-x"
     llm._ollama_tags()
-    assert seen == [("http://192.168.1.20:11434/api/tags", "Bearer ok-12345678")]
+    assert seen == [("https://192.168.1.20:11434/api/tags", "Bearer ok-12345678")]
     assert llm.config_get("ollama.key") == "set"  # no character of a key is ever shown
     llm.config_unset("route", "ollama.url", "ollama.model", "ollama.key", "anthropic.model")
     assert not path.exists()

@@ -30,6 +30,8 @@ import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from typing import Any
 
+from ._https import check_key_url
+
 logger = logging.getLogger(__name__)
 
 
@@ -128,6 +130,7 @@ class PerseusCloudClient:
 
         headers: dict[str, str] = {"Content-Type": "application/json"}
         if self.token:
+            check_key_url(self.url, self.token, "PERSEUS_CLOUD_URL (or the relay URL given)")
             headers["Authorization"] = f"Bearer {self.token}"
 
         resp = httpx.post(

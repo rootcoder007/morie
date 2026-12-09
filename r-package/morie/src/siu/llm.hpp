@@ -25,6 +25,11 @@
 //                                          unless it already ends in /v1
 //   MORIE_LLM_KEY   bearer token           else OLLAMA_API_KEY (ollama) or
 //                                          OPENAI_API_KEY / LLM_API_KEY (openai)
+//
+// A base without a scheme gets https://, or http:// on this machine (localhost,
+// 127.0.0.0/8, ::1). A key is never sent over plain http to another host:
+// resolve() throws, unless MORIE_LLM_ALLOW_HTTP=1 (then take_http_warning()
+// hands the host one warning to show). Without a key, http:// is allowed.
 #pragma once
 #include <functional>
 #include <string>
@@ -45,7 +50,20 @@ struct Backend {
 };
 
 // Fill empty api/base/key from the environment and normalise the base URL.
+// Throws std::runtime_error for a key bound for plain http on another host.
 Backend resolve(Backend b);
+
+// The host of a URL, lower-cased ("http://u@[::1]:8080/v1" -> "[::1]").
+std::string url_host(const std::string& url);
+// True for localhost, 127.0.0.0/8 and ::1.
+bool is_loopback(const std::string& url);
+// base as is when it names a scheme, else https:// (http:// for loopback) + base.
+std::string with_scheme(const std::string& base);
+// Throws unless key is empty, url is not http://, url is loopback, or
+// MORIE_LLM_ALLOW_HTTP=1; source names the setting that gave the url.
+void check_key_url(const std::string& url, const std::string& key, const std::string& source);
+// The one-time MORIE_LLM_ALLOW_HTTP warning, once; "" otherwise.
+std::string take_http_warning();
 
 // Model names the server offers (empty on failure or for a custom chat).
 std::vector<std::string> list_models(const Backend& b);

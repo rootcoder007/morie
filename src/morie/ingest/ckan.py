@@ -51,6 +51,7 @@ from urllib.parse import urljoin
 
 import httpx
 
+from morie._https import check_key_url
 from morie.fn import _frame_core as pd
 
 DEFAULT_USER_AGENT = "morie/0.8.0 (+https://github.com/rootcoder007/morie)"
@@ -98,6 +99,7 @@ class Client:
             self.portal = "https://" + self.portal
         headers: dict[str, str] = {"User-Agent": self.user_agent}
         if self.api_key:
+            check_key_url(self.portal, self.api_key, "the portal URL")
             headers["Authorization"] = self.api_key
         self._client = httpx.Client(timeout=self.timeout, headers=headers, follow_redirects=True)
 
@@ -172,6 +174,7 @@ class Client:
             fmt = (as_format or url.rsplit(".", 1)[-1] or "csv").lower()
 
         assert self._client is not None  # noqa: S101
+        check_key_url(url, self.api_key, "the resource URL")  # the client sends the key on every request
         r = self._client.get(url)
         if r.status_code >= 400:
             raise CKANError(f"resource fetch -> HTTP {r.status_code}: {url}")

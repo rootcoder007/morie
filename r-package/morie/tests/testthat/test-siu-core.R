@@ -84,7 +84,21 @@ test_that("resolver rules (native core)", {
 test_that("bring-your-own backend and the native panel", {
   b <- morie_llm_backend(api = "openai", base = "https://openrouter.ai/api")
   expect_equal(b$base, "https://openrouter.ai/api/v1")
-  expect_equal(morie_llm_backend(api = "ollama", base = "gpu-box:11434/")$base, "http://gpu-box:11434")
+  # no scheme: https for another host, http on this machine (CWE-319)
+  expect_equal(morie_llm_backend(api = "ollama", base = "gpu-box:11434/")$base, "https://gpu-box:11434")
+  expect_equal(morie_llm_backend(api = "ollama", base = "localhost:11434")$base, "http://localhost:11434")
+  expect_equal(morie_llm_backend(api = "ollama", base = "127.0.0.1:11434")$base, "http://127.0.0.1:11434")
+  expect_equal(morie_llm_backend(api = "ollama", base = "[::1]:11434")$base, "http://[::1]:11434")
+  # an explicit http:// remote with a key is refused; without a key, or with the override, it is used
+  withr::local_envvar(MORIE_LLM_ALLOW_HTTP = NA)
+  expect_error(morie_llm_backend(api = "openai", base = "http://vllm:8000", key = "k3"),
+               "the base argument.*MORIE_LLM_ALLOW_HTTP=1")
+  expect_equal(morie_llm_backend(api = "openai", base = "http://localhost:8000", key = "k3")$base,
+               "http://localhost:8000/v1")
+  withr::local_envvar(MORIE_LLM_ALLOW_HTTP = "1")
+  expect_equal(suppressWarnings(morie_llm_backend(api = "openai", base = "http://vllm:8000", key = "k3"))$base,
+               "http://vllm:8000/v1")
+  withr::local_envvar(MORIE_LLM_ALLOW_HTTP = NA)
   expect_error(morie_llm_backend(api = "grpc"))
   seen <- character(0)
   fake <- function(model, prompt) {

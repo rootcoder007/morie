@@ -38,8 +38,8 @@ DEFAULT_OLLAMA_BASE_URL <- "http://localhost:11434"
   # OLLAMA_HOST, OLLAMA_BASE_URL, then `rmorie config set ollama.url` (llm.json)
   host <- .morie_llm_setting("ollama.url", also = "OLLAMA_BASE_URL") %||% DEFAULT_OLLAMA_BASE_URL
   if (.morie_llm_off(host)) host <- DEFAULT_OLLAMA_BASE_URL  # shown, never probed (.morie_llm_ollama_off)
-  if (!grepl("^https?://", host)) host <- paste0("http://", host)
-  sub("/+$", "", host)
+  # host:port without a scheme: https, or http on this machine (a local Ollama speaks http)
+  sub("/+$", "", .morie_url_scheme(host))
 }
 
 #' Internal helper: TRUE when Ollama is switched off (ollama.url / OLLAMA_HOST = off)
@@ -228,7 +228,7 @@ morie_llm_request_completion <- function(base_url, model, messages,
     timeout <- max(timeout, 300)
   }
   res <- .morie_llm_http(url, body = .morie_to_json(payload, auto_unbox = TRUE),
-                         headers = .morie_llm_bearer(api_key), timeout = timeout)
+                         headers = .morie_llm_bearer(api_key), timeout = timeout, var = "base_url")
   if (res$status == 0L) {
     stop(sprintf("%s did not answer (%s)", base_url, .morie_llm_redact(res$body, api_key)), call. = FALSE)
   }
@@ -253,7 +253,9 @@ morie_llm_request_completion <- function(base_url, model, messages,
 
 # One HTTP request through the package's own libcurl backend (no httr2): list(status, body).
 # status 0 means no answer (no server, timeout, DNS).
-.morie_llm_http <- function(url, body = NULL, headers = character(), timeout = 30) {
+.morie_llm_http <- function(url, body = NULL, headers = character(), timeout = 30,
+                            var = "OLLAMA_HOST (ollama.url) or MORIE_LLM_BASE_URL (own.url)") {
+  .morie_url_key_check(url, .morie_has_key_header(headers), var)
   t <- as.integer(ceiling(timeout))
   r <- tryCatch(
     if (is.null(body)) {
@@ -272,6 +274,52 @@ morie_llm_request_completion <- function(base_url, model, messages,
 }
 
 .morie_llm_bearer <- function(key) if (!is.null(key) && nzchar(key)) paste("Authorization: Bearer", trimws(key)) else character()
+
+# A key never travels in clear text to another host (CWE-319). The same rule as the
+# C++ core (siu::llm::check_key_url) and morie's Python (morie._https): a URL without
+# a scheme gets https://, or http:// on this machine (localhost, 127.0.0.0/8, ::1);
+# an http:// URL of another host is refused when a key goes with it, unless
+# MORIE_LLM_ALLOW_HTTP=1, which sends it with one warning per session.
+.morie_url_host <- function(url) {
+  h <- sub("^[A-Za-z][A-Za-z0-9+.-]*://", "", url)
+  h <- sub("[/?#].*$", "", h)
+  h <- sub("^.*@", "", h)
+  h <- if (startsWith(h, "[")) {
+    if (grepl("]", h, fixed = TRUE)) sub("\\].*$", "]", h) else ""
+  } else if (identical(h, "::1")) h else sub(":.*$", "", h)
+  tolower(h)
+}
+
+.morie_url_loopback <- function(url) {
+  h <- .morie_url_host(url)
+  h %in% c("localhost", "::1", "[::1]") || grepl("^127(\\.[0-9]+){3}$", h)
+}
+
+.morie_url_scheme <- function(url) {
+  if (grepl("://", url, fixed = TRUE)) url
+  else paste0(if (.morie_url_loopback(url)) "http://" else "https://", url)
+}
+
+.morie_has_key_header <- function(headers) {
+  any(grepl("^\\s*(authorization|x-api-key|x-goog-api-key)\\s*:", as.character(headers), ignore.case = TRUE))
+}
+
+.morie_url_key_check <- function(url, has_key, var) {
+  if (!isTRUE(has_key) || !grepl("^http://", url, ignore.case = TRUE) || .morie_url_loopback(url)) {
+    return(invisible(TRUE))
+  }
+  if (!identical(Sys.getenv("MORIE_LLM_ALLOW_HTTP"), "1")) {
+    stop(sprintf(paste0("refusing to send the API key in clear text to http://%s (set by %s): ",
+                        "use an https:// address, or set MORIE_LLM_ALLOW_HTTP=1 to send it anyway"),
+                 .morie_url_host(url), var), call. = FALSE)
+  }
+  if (is.null(.morie_llm_cache$http_warned)) {
+    .morie_llm_cache$http_warned <- TRUE
+    warning("MORIE_LLM_ALLOW_HTTP=1: the API key is sent in clear text over plain http to a host ",
+            "that is not this machine", call. = FALSE)
+  }
+  invisible(TRUE)
+}
 
 # The sign-in service names the page to open: only an https address of a public host is
 # handed to the browser (bricklayer's fourth review: the auth host chose any URL, any scheme).

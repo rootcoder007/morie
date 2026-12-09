@@ -8,6 +8,7 @@
 #include <cassert>
 #include <cstdio>
 #include <cstdlib>
+#include <stdexcept>
 #include <string>
 
 #include "siu/audit.hpp"
@@ -82,7 +83,7 @@ int main() {
     o.base = "gpu-box:11434/";
     setenv("OLLAMA_API_KEY", "k2", 1);
     o = siu::llm::resolve(o);
-    assert(o.base == "http://gpu-box:11434" && o.key == "k2");
+    assert(o.base == "https://gpu-box:11434" && o.key == "k2");  // no scheme, remote: https
     siu::llm::Backend r;
     r.api = "openai";
     r.base = "https://openrouter.ai/api";
@@ -90,10 +91,59 @@ int main() {
     r.base = "http://localhost:1234/v1/";
     assert(siu::llm::resolve(r).base == "http://localhost:1234/v1");
     unsetenv("OPENAI_API_KEY");
+    unsetenv("MORIE_LLM_ALLOW_HTTP");
     setenv("LLM_API_BASE_URL", "http://vllm:8000", 1);
     setenv("LLM_API_KEY", "k3", 1);
+    // an explicit http:// remote with a key: refused, and the message names the variable
+    threw = false;
+    try {
+        siu::llm::resolve(siu::llm::Backend{});
+    } catch (const std::runtime_error& ex) {
+        const std::string m = ex.what();
+        threw = m.find("LLM_API_BASE_URL") != std::string::npos &&
+                m.find("MORIE_LLM_ALLOW_HTTP=1") != std::string::npos && m.find("k3") == std::string::npos;
+    }
+    assert(threw);
+    setenv("MORIE_LLM_ALLOW_HTTP", "1", 1);  // the override sends it, with one warning
     siu::llm::Backend g = siu::llm::resolve(siu::llm::Backend{});
     assert(g.base == "http://vllm:8000/v1" && g.key == "k3");
+    assert(!siu::llm::take_http_warning().empty());
+    siu::llm::resolve(siu::llm::Backend{});
+    assert(siu::llm::take_http_warning().empty());  // once
+    unsetenv("MORIE_LLM_ALLOW_HTTP");
+    unsetenv("LLM_API_KEY");
+    unsetenv("MORIE_LLM_KEY");
+    assert(siu::llm::resolve(siu::llm::Backend{}).base == "http://vllm:8000/v1");  // no key: http stays
+    unsetenv("LLM_API_BASE_URL");
+
+    // scheme-less: https for a remote host, http on this machine
+    siu::llm::Backend s;
+    s.api = "ollama";
+    for (const char* h : {"localhost:11434", "127.0.0.1:11434", "127.8.9.10:11434", "[::1]:11434", "::1"}) {
+        s.base = h;
+        assert(siu::llm::resolve(s).base == std::string("http://") + h);
+    }
+    for (const char* h : {"gpu-box:11434", "127.example.org", "localhost.evil.org", "httpbin.org"}) {
+        s.base = h;
+        assert(siu::llm::resolve(s).base == std::string("https://") + h);
+    }
+    // loopback with a key over http is fine; a remote https with a key is fine
+    s.key = "k4";
+    s.base = "http://localhost:11434";
+    assert(siu::llm::resolve(s).base == "http://localhost:11434");
+    s.base = "http://[::1]:11434";
+    assert(siu::llm::resolve(s).base == "http://[::1]:11434");
+    s.base = "https://gpu-box:11434";
+    assert(siu::llm::resolve(s).base == "https://gpu-box:11434");
+    s.base = "HTTP://user@gpu-box:11434";  // scheme case and userinfo do not get past the check
+    threw = false;
+    try {
+        siu::llm::resolve(s);
+    } catch (const std::runtime_error& ex) {
+        threw = std::string(ex.what()).find("the base argument") != std::string::npos;
+    }
+    assert(threw);
+    assert(siu::llm::url_host("http://u@[::1]:8080/v1") == "[::1]");
     threw = false;
     try {
         siu::llm::Backend x;

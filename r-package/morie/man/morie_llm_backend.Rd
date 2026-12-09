@@ -54,6 +54,10 @@ hardcoded. Arguments left empty fall back to the environment:
 \code{OLLAMA_BASE_URL} (ollama) or \code{OPENAI_BASE_URL} /
 \code{LLM_API_BASE_URL} (openai), else localhost; \code{MORIE_LLM_KEY},
 else \code{OLLAMA_API_KEY} or \code{OPENAI_API_KEY} / \code{LLM_API_KEY}.
+A base without a scheme gets \code{https://}, or \code{http://} on this
+machine (localhost, 127.0.0.0/8, ::1). A key is never sent over plain
+\code{http://} to another host: that is an error naming the setting, unless
+\code{MORIE_LLM_ALLOW_HTTP=1}, which sends it with one warning per session.
 An OpenAI-style base gets \code{/v1} appended unless it already ends in
 \code{/v1}. \code{model = NULL} uses \code{MORIE_LLM_MODEL}, else
 \code{OLLAMA_MODEL}, else the first model the server lists. A custom

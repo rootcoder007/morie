@@ -27,6 +27,7 @@ import stat
 import warnings
 from pathlib import Path
 
+from ._https import with_scheme
 from .providers import IDS as PROVIDER_IDS
 from .providers import PRESETS, RETIRED, model_env
 
@@ -167,9 +168,8 @@ def ollama_url() -> str | None:
     v = value("ollama.url") or DEFAULT_OLLAMA_URL
     if is_off(v):
         return None
-    if not re.match(r"^https?://", v, re.I):
-        v = "http://" + v  # OLLAMA_HOST is often host:port
-    return v.rstrip("/")
+    # OLLAMA_HOST is often host:port: https, or http on this machine (a local Ollama speaks http)
+    return with_scheme(v).rstrip("/")
 
 
 def source(key: str) -> str:

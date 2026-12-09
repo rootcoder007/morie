@@ -1448,6 +1448,7 @@ morie_taphonomy_morphosource_search <- function(query = NULL,
                                               page)
   key <- .morie_morphosource_key(api_key, required = FALSE)
   headers <- if (!is.null(key)) paste0("Authorization: ", key) else character()
+  .morie_url_key_check(url, !is.null(key), "MORPHOSOURCE_API_URL")
   resp <- .morie_dataset_http_text_with_status(url, query = params,
                                                headers = headers)
   if (resp$status_code >= 400L) {
@@ -1505,6 +1506,7 @@ morie_taphonomy_morphosource_fetch <- function(media_id, use_statement,
   key <- .morie_morphosource_key(api_key, required = TRUE)
   headers <- paste0("Authorization: ", key)
   url <- paste0(.morie_morphosource_api(), "/download/", media_id)
+  .morie_url_key_check(url, TRUE, "MORPHOSOURCE_API_URL")
   body <- list(use_statement = use_statement, agreements_accepted = TRUE)
   if (!is.null(use_categories)) body$use_categories <- use_categories
   if (!is.null(use_category_other)) body$use_category_other <- use_category_other
@@ -1524,6 +1526,7 @@ morie_taphonomy_morphosource_fetch <- function(media_id, use_statement,
   if (is.null(dl_url) || !nzchar(dl_url)) {
     stop("MorphoSource returned no download_url", call. = FALSE)
   }
+  .morie_url_key_check(dl_url, TRUE, "MorphoSource's download_url")
   bytes <- .morie_dataset_http_bytes(dl_url, headers = headers)
   if (!dir.exists(dest)) dir.create(dest, recursive = TRUE)
   path <- file.path(dest, paste0("morphosource_", media_id, ".zip"))
