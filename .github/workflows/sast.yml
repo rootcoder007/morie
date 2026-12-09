@@ -1,0 +1,41 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Semgrep with the project's own rules for the liboqs wrappers. CodeQL alone
+# missed the December 2026 report (CWE-416 and CWE-125 in
+# morie_crypto_pqc_extra.cpp): that code sits inside #ifdef MORIE_HAVE_LIBOQS
+# and CodeQL's build-free extraction never saw it. Semgrep reads the source
+# text, so code behind any #ifdef is checked. The rules are noqtis's
+# tools/semgrep/oqslen.yml (a liboqs call with no length check) and
+# oqsfree.yml (the object read after OQS_*_free); their tests run first.
+name: sast
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sast-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  semgrep:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: the rules' own tests
+        run: |
+          pipx run semgrep==1.188.0 --metrics=off --test --config tools/semgrep/oqslen.yml tools/semgrep/oqslen.c
+          pipx run semgrep==1.188.0 --metrics=off --test --config tools/semgrep/oqsfree.yml tools/semgrep/oqsfree.c
+      - name: the C++ sources, every #ifdef branch included
+        run: |
+          pipx run semgrep==1.188.0 scan --metrics=off --error \
+            --config tools/semgrep/oqslen.yml --config tools/semgrep/oqsfree.yml r-package/morie/src

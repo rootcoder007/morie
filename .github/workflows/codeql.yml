@@ -61,3 +61,59 @@ jobs:
         uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           category: "/language:${{ matrix.language }}"
+
+  # The same C++ again, built with liboqs installed so MORIE_HAVE_LIBOQS is
+  # defined. The build-free analysis above leaves out everything behind that
+  # #ifdef, which is where the December 2026 report (CWE-416, CWE-125) was;
+  # CodeQL only analyses code the compiler actually sees.
+  analyze-liboqs:
+    name: Analyze (c-cpp, with liboqs)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      LIBOQS_TAG: "0.15.0"
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+      - name: system libraries and liboqs at the pinned tag
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libuv1-dev libcurl4-openssl-dev libssl-dev libxml2-dev \
+            libsodium-dev libgit2-dev cmake ninja-build pkg-config
+          git clone --depth 1 --branch "$LIBOQS_TAG" \
+            https://github.com/open-quantum-safe/liboqs.git /tmp/liboqs
+          cmake -S /tmp/liboqs -B /tmp/liboqs/build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release -DOQS_BUILD_ONLY_LIB=ON \
+            -DOQS_USE_OPENSSL=ON -DBUILD_SHARED_LIBS=ON
+          cmake --build /tmp/liboqs/build
+          sudo cmake --install /tmp/liboqs/build
+          sudo ldconfig
+      - name: R dependencies
+        run: |
+          install.packages("remotes", repos = "https://cloud.r-project.org")
+          remotes::install_deps(".", dependencies = c("Depends", "Imports",
+            "LinkingTo"), upgrade = "never")
+        shell: Rscript {0}
+        working-directory: r-package/morie
+      - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          languages: c-cpp
+          build-mode: manual
+      - name: build, with the liboqs code compiled
+        run: |
+          R CMD INSTALL --no-docs --no-byte-compile --no-test-load --preclean .
+          grep -q MORIE_HAVE_LIBOQS src/Makevars || {
+            echo "configure did not enable liboqs: the analysis would miss the code it exists for"
+            exit 1
+          }
+        working-directory: r-package/morie
+      - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          category: "/language:c-cpp-liboqs"

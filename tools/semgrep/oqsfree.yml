@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: MIT OR Apache-2.0 WITH LLVM-exception
+# Copyright 2026 Vansh Singh Ruhela (rootcoder007)
+#
+# A liboqs algorithm object used after OQS_SIG_free or OQS_KEM_free. The
+# error path of rmorie's liboqs wrappers before 1.5.5 freed the object and
+# then read its length for the error message (CWE-416). Save what the
+# message needs before the free.
+# Tests: oqsfree.c (semgrep --test).
+rules:
+  - id: liboqs-use-after-free
+    languages: [c, cpp]
+    severity: ERROR
+    message: >-
+      $X is read after $FREE($X) freed it (CWE-416). Copy the value you
+      need, such as $X->length_secret_key, before the free.
+    metadata:
+      cwe:
+        - "CWE-416: Use After Free"
+    patterns:
+      - pattern-inside: |
+          $FREE($X);
+          ...
+      - pattern: $X->$F
+      - metavariable-regex:
+          metavariable: $FREE
+          regex: ^OQS_(KEM|SIG)_free$
