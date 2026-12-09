@@ -119,7 +119,7 @@ int main() {
     // scheme-less: https for a remote host, http on this machine
     siu::llm::Backend s;
     s.api = "ollama";
-    for (const char* h : {"localhost:11434", "127.0.0.1:11434", "127.8.9.10:11434", "[::1]:11434", "::1"}) {
+    for (const char* h : {"localhost:11434", "127.0.0.1:11434", "127.8.9.10:11434", "[::1]:11434", "::1", "0.0.0.0:11434", "[::]:11434"}) {
         s.base = h;
         assert(siu::llm::resolve(s).base == std::string("http://") + h);
     }

@@ -158,7 +158,7 @@ int main(int argc, char** argv) {
             return 0;
         }
         if (cmd == "resolve" && argc == 3) {
-            const auto r = siu::resolve_subject_officers(slurp(argv[2]));
+            const auto r = siu::resolve_subject_officials(slurp(argv[2]));
             std::printf("subject_officers=%s  (%s)\n", r.count ? std::to_string(*r.count).c_str() : "UNRESOLVED",
                         r.reason.c_str());
             return r.count ? 0 : 1;

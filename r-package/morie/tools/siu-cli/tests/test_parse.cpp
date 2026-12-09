@@ -90,7 +90,7 @@ int main() {
            "2023-04-28");
     expect("siu_investigators", g("siu_investigators"), "3");
     expect("siu_forensics_investigators", g("siu_forensics_investigators"), "1");
-    expect("number_of_subject_officers", g("number_of_subject_officers"), "2");
+    expect("number_of_subject_officials", g("number_of_subject_officials"), "2");
     expect("number_of_witness_officials", g("number_of_witness_officials"), "3");
     expect("number_of_civilian_witnesses", g("number_of_civilian_witnesses"), "2");
     expect("age_affected", g("age_affected"), "34");

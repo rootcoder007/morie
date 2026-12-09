@@ -10,11 +10,11 @@
 
 #include "siu/resolve.hpp"
 
-using siu::resolve_subject_officers;
+using siu::resolve_subject_officials;
 
 static void expect(const std::string& name, const std::string& text,
                    std::optional<int> want) {
-    auto got = resolve_subject_officers(text).count;
+    auto got = resolve_subject_officials(text).count;
     if (got != want) {
         std::printf("FAIL %s: got %s want %s\n", name.c_str(),
                     got ? std::to_string(*got).c_str() : "none",

@@ -292,7 +292,8 @@ morie_llm_request_completion <- function(base_url, model, messages,
 
 .morie_url_loopback <- function(url) {
   h <- .morie_url_host(url)
-  h %in% c("localhost", "::1", "[::1]") || grepl("^127(\\.[0-9]+){3}$", h)
+  # 0.0.0.0 and [::]: OLLAMA_HOST when the server listens on every interface
+  h %in% c("localhost", "::1", "[::1]", "0.0.0.0", "[::]") || grepl("^127(\\.[0-9]+){3}$", h)
 }
 
 .morie_url_scheme <- function(url) {

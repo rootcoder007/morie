@@ -16,8 +16,16 @@ REMOTE = ["gpu-box:11434", "127.example.org", "localhost.evil.org", "httpbin.org
 @pytest.fixture(autouse=True)
 def _clean(monkeypatch, tmp_path):
     for v in (
-        "MORIE_LLM_ALLOW_HTTP", "MORIE_LLM_API", "MORIE_LLM_BASE", "MORIE_LLM_KEY", "OLLAMA_HOST",
-        "OLLAMA_BASE_URL", "OLLAMA_API_KEY", "OPENAI_BASE_URL", "OPENAI_API_KEY", "LLM_API_BASE_URL",
+        "MORIE_LLM_ALLOW_HTTP",
+        "MORIE_LLM_API",
+        "MORIE_LLM_BASE",
+        "MORIE_LLM_KEY",
+        "OLLAMA_HOST",
+        "OLLAMA_BASE_URL",
+        "OLLAMA_API_KEY",
+        "OPENAI_BASE_URL",
+        "OPENAI_API_KEY",
+        "LLM_API_BASE_URL",
         "LLM_API_KEY",
     ):
         monkeypatch.delenv(v, raising=False)

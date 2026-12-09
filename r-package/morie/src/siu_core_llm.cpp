@@ -59,7 +59,9 @@ std::string url_host(const std::string& url) {
 
 bool is_loopback(const std::string& url) {
     const std::string h = url_host(url);
-    if (h == "localhost" || h == "::1" || h == "[::1]") return true;
+    // 0.0.0.0 and [::] are what OLLAMA_HOST holds when the server listens on
+    // every interface: read by a client they mean this machine
+    if (h == "localhost" || h == "::1" || h == "[::1]" || h == "0.0.0.0" || h == "[::]") return true;
     // 127.0.0.0/8, dotted quad only
     if (h.rfind("127.", 0) != 0 || h.find_first_not_of("0123456789.") != std::string::npos) return false;
     return std::count(h.begin(), h.end(), '.') == 3 && h.find("..") == std::string::npos && h.back() != '.';

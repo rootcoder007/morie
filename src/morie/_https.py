@@ -40,9 +40,9 @@ def url_host(url: str) -> str:
 
 
 def is_loopback(url: str) -> bool:
-    """True for localhost, 127.0.0.0/8 (dotted quad) and ::1."""
+    """True for localhost, 127.0.0.0/8 (dotted quad), ::1, and 0.0.0.0 / [::] (OLLAMA_HOST of a server on every interface)."""
     h = url_host(url)
-    return h in ("localhost", "::1", "[::1]") or re.fullmatch(r"127(\.[0-9]+){3}", h) is not None
+    return h in ("localhost", "::1", "[::1]", "0.0.0.0", "[::]") or re.fullmatch(r"127(\.[0-9]+){3}", h) is not None
 
 
 def with_scheme(url: str) -> str:
