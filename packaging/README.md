@@ -18,19 +18,20 @@ sudo apt update && sudo apt install morie
 
 Supported architectures: `amd64`, `arm64`.
 
-## Install morie on Fedora/RHEL
+## Install morie on Fedora and Rocky Linux 10
 
 ```bash
-sudo dnf config-manager --add-repo https://apt.rmorie.com/rpm/morie.repo
+# Fedora 41+
+sudo dnf config-manager addrepo --from-repofile=https://apt.rmorie.com/rpm/morie.repo
+sudo dnf install morie
+
+# Rocky Linux 10
+sudo curl -fsSL https://apt.rmorie.com/rpm/morie.repo -o /etc/yum.repos.d/morie.repo
 sudo dnf install morie
 ```
 
-Or on older RHEL/CentOS:
-
-```bash
-sudo yum-config-manager --add-repo https://apt.rmorie.com/rpm/morie.repo
-sudo yum install morie
-```
+The package needs Python 3.11.5 or newer, so it does not install on Rocky
+Linux 9 or older.
 
 Supported architectures: `x86_64`, `aarch64`.
 
