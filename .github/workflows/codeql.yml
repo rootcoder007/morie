@@ -111,6 +111,9 @@ jobs:
         with:
           languages: c-cpp
           build-mode: manual
+          # no TRAP cache: on rmorie's v1.5.6 tag build the restored cache
+          # lacked trapCaches/cpp/tarballs and CodeQL's pre-finalize aborted
+          trap-caching: false
       - name: build, with the liboqs code compiled
         run: |
           R CMD INSTALL --no-docs --no-byte-compile --no-test-load --preclean .
