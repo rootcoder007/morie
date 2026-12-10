@@ -8,8 +8,8 @@ authors:
     affiliation: "Centre for Criminology and Sociolegal Studies, University of Toronto"
     name-particle: "Singh"
     # IPA: /ʋənʃ sɪŋ ɾʊˈɦeːlɑː/
-version: "1.5.6"
-date-released: "2026-12-09"
+version: "1.5.7"
+date-released: "2026-12-10"
 url: "https://github.com/rootcoder007/morie"
 repository-code: "https://github.com/rootcoder007/morie"
 license: "AGPL-3.0-or-later"

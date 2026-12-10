@@ -1,3 +1,8 @@
+# morie 1.5.7 - 2026-12-10
+
+* No change in behaviour. Comments, docstrings and the help pages of three internal functions (`.morie_neldermead()`, `morie_pretprep()`, `morie_trkassign()`) are reworded.
+* Version kept in step with rmorie 1.5.7.
+
 # morie 1.5.6 - 2026-12-09
 
 * An LLM server address given without a scheme (`MORIE_LLM_BASE`, `OPENAI_BASE_URL`, `LLM_API_BASE_URL`, `OLLAMA_HOST`, `OLLAMA_BASE_URL`, the `ollama.url` setting, or the `base` argument of `morie_llm_backend()` and the SIU panel) was given `http://`, so an API key set beside it went to that host in clear text (CWE-319). Such an address now gets `https://`, except on this machine (`localhost`, 127.0.0.0/8, `::1`, and `0.0.0.0` or `[::]`, which is what `OLLAMA_HOST` holds when the Ollama server listens on every interface), where local Ollama and llama.cpp servers keep working over `http://`. The same rule is applied by the native SIU core, the R helpers and the Python package.
