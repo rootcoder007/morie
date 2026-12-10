@@ -377,7 +377,7 @@ def rangayyan_ar_spectrum(x, order=8, fs=1.0, n_freqs=512):
     a = yw["a"]
     freqs = np.linspace(0.0, fs / 2.0, n_freqs)
     # |1 + sum_k a_k exp(-j 2 pi f k / fs)|^2, accumulated in real and
-    # imaginary parts.  ponytail: the outer-product form needs a 2-D
+    # imaginary parts.  The outer-product form needs a 2-D
     # complex array, which the native array layer does not carry; the
     # loop is O(n_freqs * order) on a 512-point grid and needs nothing.
     av = [float(v) for v in aslist(a)]

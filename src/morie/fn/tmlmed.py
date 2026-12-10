@@ -80,7 +80,7 @@ def tmle_mediation(y, treatment, mediator, covariates=None, trunc=0.01):
     mu_a = Dm @ bm
     mu_0 = np.column_stack([np.ones(n), np.zeros(n), W]) @ bm
     ratio = np.exp((-((M - mu_0) ** 2) + (M - mu_a) ** 2) / (2 * s2))
-    ratio = np.clip(ratio, 0.05, 20.0)  # ponytail: bound the density ratio, extremes are noise
+    ratio = np.clip(ratio, 0.05, 20.0)  # Bound the density ratio, extremes are noise
 
     # E[Y(x, M_0)] by weighting the outcome regression in (A, M, W)
     np.column_stack([A, M, W])

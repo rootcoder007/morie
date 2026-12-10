@@ -69,7 +69,7 @@ morie_cbcapx <- function(n) {
   n <- as.integer(n)
   if (n < 1L) stop("n must be at least 1.", call. = FALSE)
   approx <- 2^n / sqrt(2 * pi * n / 4)
-  # ponytail: round() makes R agree with Python exact integer arithmetic
+  # round() makes R agree with Python exact integer arithmetic
   # while the value fits a double; above 2^53 neither arm is exact.
   exact <- round(choose(n, n %/% 2L))
   list(approx = approx, exact = exact, relerr = approx / exact - 1,

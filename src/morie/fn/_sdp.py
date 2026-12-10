@@ -5,7 +5,7 @@ Shared by :mod:`morie.fn.cvxsdp` (the SDP itself) and
 :mod:`morie.fn.cvxqsv` (the SDP relaxation of a QCQP), which is the only
 reason this is a module rather than a private function.
 
-ponytail: dense Newton on the log-det barrier, no sparsity exploitation
+Dense Newton on the log-det barrier, no sparsity exploitation
 and no primal-dual predictor-corrector. Fine to a few dozen variables
 and matrix blocks in the low hundreds; past that, hand the problem to a
 real conic solver.

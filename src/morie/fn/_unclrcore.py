@@ -124,7 +124,7 @@ def dft_amp(x):
     """Amplitude spectrum by direct DFT.
 
     Standard discrete Fourier transform.
-    ponytail: O(n^2) transform, swap in a radix-2 FFT if inputs get long.
+    O(n^2) transform, swap in a radix-2 FFT if inputs get long.
     """
     n = len(x)
     amps = []

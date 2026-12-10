@@ -141,7 +141,7 @@ def _corr3(x, np_, ny):
             ks = j
     ll = [-1 if r[ks][j] <= 0.0 else 1 for j in range(ny)]
     half = (ny - 1) // 2
-    # ponytail: the Fortran always makes ny passes; a pass without a flip is a fixed point, so stop there
+    # The Fortran always makes ny passes; a pass without a flip is a fixed point, so stop there
     for _ in range(ny):
         flipped = False
         for j in range(ny):

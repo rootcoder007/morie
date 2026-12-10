@@ -314,7 +314,7 @@ def _snappy_compress(data):
     accepts it -- and the files this writes are read back by pyarrow and
     nanoparquet unchanged. It just does not shrink anything.
 
-    ponytail: no match-finder. Add one (hash table over 4-byte windows)
+    No match-finder. Add one (hash table over 4-byte windows)
     if written file size ever matters; reading is where the cost is.
     """
     out = bytearray()

@@ -29,7 +29,7 @@ def trkassign(posdist, appdist=None, weight=0.5, maxn=8):
     appearance network are the CALLER's; this routine takes their
     output as the two cost matrices.
 
-    ponytail: exact optimum by exhaustive search over permutations,
+    Exact optimum by exhaustive search over permutations,
     capped at ``maxn`` tracks.  The Hungarian algorithm the book names
     gives the same answer in O(n^3) -- swap it in if n ever exceeds a
     handful.

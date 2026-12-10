@@ -411,7 +411,7 @@ morie_convlayer <- function(x, kernel, bias = NULL, stride = c(1, 1),
 #' one-to-one mappings. The Kalman prediction and the appearance
 #' network are the CALLER's; this takes their output as cost matrices.
 #'
-#' ponytail: exact optimum by exhaustive search, capped at maxn tracks.
+#' Exact optimum by exhaustive search, capped at maxn tracks.
 #' The Hungarian algorithm the book names gives the same answer in
 #' O(n^3) -- swap it in if n ever exceeds a handful.
 #' @param posdist tracks-by-detections position cost matrix
@@ -470,7 +470,7 @@ morie_trkassign <- function(posdist, appdist = NULL, weight = 0.5, maxn = 8L) {
 #' deviations. Those constants are NOT printed in the extracted text,
 #' so mean and sd are required arguments rather than baked-in defaults.
 #'
-#' ponytail: centre crop to a square, then nearest-neighbour subsample.
+#' Centre crop to a square, then nearest-neighbour subsample.
 #' weights.transforms() uses bilinear resizing; swap the sampler if you
 #' need to match torchvision to the last decimal.
 #' @param image height by width by channels array

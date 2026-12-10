@@ -59,7 +59,7 @@
 #' Compact Nelder-Mead (reflection 1, expansion 2, contraction 0.5,
 #'
 #' shrink 0.5) -- enough for the small abduction problems this serves.
-#' ponytail: fold into a shared native optimizer when the stats::optim
+#' Fold into a shared native optimizer when the stats::optim
 #' sweep reaches the 680 call sites.
 #'
 #' @param f Passed to \code{apply}.
@@ -72,7 +72,7 @@
 .morie_neldermead <- function(f, x0, maxit = 400, tol = 1e-10) {
   # compact Nelder-Mead (reflection 1, expansion 2, contraction 0.5,
   # shrink 0.5) -- enough for the small abduction problems this serves.
-  # ponytail: fold into a shared native optimizer when the stats::optim
+  # Fold into a shared native optimizer when the stats::optim
   # sweep reaches the 680 call sites.
   n <- length(x0)
   simplex <- matrix(rep(x0, n + 1), nrow = n + 1, byrow = TRUE)

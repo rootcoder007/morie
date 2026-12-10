@@ -98,7 +98,7 @@ def _leaf(sk_seed: bytes, pub_seed: bytes, idx: int) -> bytes:
 
 
 def _tree(sk_seed: bytes, pub_seed: bytes, h: int, leaf: int) -> tuple[bytes, list[bytes]]:
-    # ponytail: rebuilds the whole tree per signature (as rmoriebricklayer does); a BDS traversal
+    # Rebuilds the whole tree per signature (as rmoriebricklayer does); a BDS traversal
     # state would make signing O(h) if keys taller than ~12 ever matter
     lvl = [_leaf(sk_seed, pub_seed, i) for i in range(1 << h)]
     auth, pos = [], leaf

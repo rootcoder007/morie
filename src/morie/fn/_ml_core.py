@@ -1627,7 +1627,7 @@ class SVC:
 class SVR(SVC):
     """Epsilon-SVR reduced to kernel ridge for the native core.
 
-    ponytail: kernel ridge minimizes the same RKHS norm with squared
+    Kernel ridge minimizes the same RKHS norm with squared
     loss; swap in true eps-insensitive SMO if a caller needs exact
     sparse SVR behavior.
     """

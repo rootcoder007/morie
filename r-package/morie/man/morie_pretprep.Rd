@@ -30,7 +30,7 @@ deviations. Those constants are NOT printed in the extracted text,
 so mean and sd are required arguments rather than baked-in defaults.
 }
 \details{
-ponytail: centre crop to a square, then nearest-neighbour subsample.
+Centre crop to a square, then nearest-neighbour subsample.
 weights.transforms() uses bilinear resizing; swap the sampler if you
 need to match torchvision to the last decimal.
 }

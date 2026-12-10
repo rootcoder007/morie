@@ -30,7 +30,7 @@ one-to-one mappings. The Kalman prediction and the appearance
 network are the CALLER's; this takes their output as cost matrices.
 }
 \details{
-ponytail: exact optimum by exhaustive search, capped at maxn tracks.
+Exact optimum by exhaustive search, capped at maxn tracks.
 The Hungarian algorithm the book names gives the same answer in
 O(n^3) -- swap it in if n ever exceeds a handful.
 }

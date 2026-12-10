@@ -49,7 +49,7 @@ def geron_a3c(env, actor, critic, n_workers=4, lr=0.1, epochs=50, gamma=0.99, cr
     which is exactly the "asynchronous" part and the reason A3C needs no
     replay buffer.
 
-    ponytail: workers are stepped in a deterministic round-robin rather than
+    Workers are stepped in a deterministic round-robin rather than
     on real threads. The staleness pattern is reproduced (each worker's
     gradient is applied against parameters other workers have since moved),
     the wall-clock parallelism is not.

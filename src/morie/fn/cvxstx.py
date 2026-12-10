@@ -37,7 +37,7 @@ def boyd_strict_convex(f, lower=-1.0, upper=1.0, n_dim=1, n_pairs=400, tol=1e-09
         \tfrac12(f(x)+f(y)) - f\!\left(\tfrac{x+y}{2}\right)
         \ge \tfrac{m}{8}\lVert x-y\rVert^2 .
 
-    ponytail: this SAMPLES chords, so it can refute convexity outright
+    This SAMPLES chords, so it can refute convexity outright
     but can only fail to find a counterexample in the other direction.
     Read ``convex=True`` as "no violation found on this domain", not as
     a proof.

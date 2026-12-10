@@ -308,7 +308,7 @@ def combos_stride(n, k, want, max_walk=5000000):
     in the same order -- while spreading the seeds over the whole index
     range the way random draws would.
 
-    ponytail: walks the enumeration to pick every stride-th subset
+    Walks the enumeration to pick every stride-th subset
     rather than unranking directly, which is O(total) not O(want).
     Fine at the sizes this package enumerates; unrank if that changes.
     """

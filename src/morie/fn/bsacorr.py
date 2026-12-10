@@ -336,7 +336,7 @@ def _dft_power(seg):
     """|DFT|^2 at each bin, direct evaluation.
 
     O(M^2) rather than an FFT: correct at any M, no padding to a power of
-    two, and these segments are short.  ponytail: swap in the radix-2
+    two, and these segments are short.  Swap in the radix-2
     path in _signal_core if a caller ever needs long segments.
     """
     m = len(seg)

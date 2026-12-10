@@ -45,7 +45,7 @@ def causal_pair_matching(ps, treat, caliper=None, y=None):
     the propensity score. *The American Statistician*, 39(1), 33-38.
     """
     if caliper is None:
-        caliper = np.inf  # ponytail: NN matching = caliper matching with infinite caliper
+        caliper = np.inf  # NN matching = caliper matching with infinite caliper
     out = caliper_psm(ps, treat, caliper=caliper, y=y)
     out["method"] = "Propensity-score nearest-neighbour 1:1 matching"
     return out

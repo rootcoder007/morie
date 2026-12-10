@@ -127,7 +127,7 @@ def _rgmavg(x, m):
 def _rgdft(x):
     """Plain O(n^2) DFT returning a list of (real, imag) pairs.
 
-    ponytail: O(n^2) is fine for RR tachograms and beat series (hundreds of
+    O(n^2) is fine for RR tachograms and beat series (hundreds of
     points).  Swap in a radix-2 FFT if this is ever fed whole-night data.
     """
     n = len(x)

@@ -26,7 +26,7 @@ def pretprep(image, size, mean, sd, logits=None, topk=1):
     printed in the extracted text, so ``mean`` and ``sd`` are required
     arguments rather than baked-in defaults.
 
-    ponytail: centre crop to a square, then nearest-neighbour
+    Centre crop to a square, then nearest-neighbour
     subsample.  ``weights.transforms()`` uses bilinear resizing; swap
     the sampler if you need to match torchvision to the last decimal.
 

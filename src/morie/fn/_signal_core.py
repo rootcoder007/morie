@@ -136,7 +136,7 @@ def _zpk2tf(z, p, k):
 def _zpk2sos(z, p, k):
     """Pair conjugate poles/zeros into second-order sections.
 
-    ponytail: simple conjugate pairing (Butterworth-only inputs here) —
+    Simple conjugate pairing (Butterworth-only inputs here) —
     scipy's nearest-neighbour pairing if other filters ever need it.
     """
 
@@ -916,7 +916,7 @@ def bilinear(b, a, fs=1.0):
     bv = [float(v) for v in _ac.asarray(b)._flat()]
     av = [float(v) for v in _ac.asarray(a)._flat()]
 
-    # roots via companion matrix eig? ponytail: polynomial orders in
+    # roots via companion matrix eig? Polynomial orders in
     # morie call sites are <= 4 — use numpy-free Durand-Kerner
     def roots(c):
         c = [v / c[0] for v in c]

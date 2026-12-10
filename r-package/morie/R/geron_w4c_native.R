@@ -854,7 +854,7 @@ morie_geron_onnx_export <- function(model, args, file = NULL) {
     method = "Shape-tracing ONNX export plan validated against a concrete example input"
   )
 }
-# ponytail: no jsonlite dependency declared for this package; write() only when a file path is
+# No jsonlite dependency declared for this package; write() only when a file path is
 # actually given, and fall back to a minimal deparse so the optional side effect never hard-fails.
 #' Ponytail: no jsonlite dependency declared for this package; write()
 #' only when a file path is
@@ -1699,7 +1699,7 @@ morie_geron_mps_acceleration <- function(tensor, dtype = NULL) {
   target <- if (!is.null(dtype)) dtype else if (src == "float64") "float32" else src
   av <- as.numeric(a)
   if (target == "float32") {
-    out <- av # ponytail: no native float32 storage in R; error is measured via round-trip below
+    out <- av # No native float32 storage in R; error is measured via round-trip below
     err <- 0.0
     rel <- 0.0
     overflow <- FALSE

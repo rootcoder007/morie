@@ -7,7 +7,7 @@ cut ...; methods dominated by sum/mean/astype/dropna/groupby/loc/values).
 Pure Python, list-backed columns.  Equivalence-tested against pandas in
 tests/fn/test_frame_core.py.
 
-ponytail: positional alignment (RangeIndex semantics) — morie call
+Positional alignment (RangeIndex semantics) — morie call
 sites use default indexes; label-aligned arithmetic when a caller needs
 it.
 """

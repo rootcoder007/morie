@@ -2426,7 +2426,7 @@ def eigvals(a):
     """General (nonsymmetric) eigenvalues via Faddeev-LeVerrier
     characteristic polynomial + Durand-Kerner roots.
 
-    ponytail: fine for the small (n <= ~10) stability matrices morie
+    Fine for the small (n <= ~10) stability matrices morie
     uses; a Francis-QR implementation if larger cases ever appear.
     """
     A = _ac.atleast_2d(a)

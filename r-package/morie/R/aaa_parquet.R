@@ -29,7 +29,7 @@
 # References: parquet-format/parquet.thrift (field ids), the Thrift
 # compact protocol spec, google/snappy/format_description.txt and RFC 8878.
 #
-# ponytail: pure R, no compiled code. The snappy tag loop and the RLE
+# Pure R, no compiled code. The snappy tag loop and the RLE
 # bit-unpacker are the only hot spots; move those to src/ if a file
 # large enough to matter ever shows up. Reading the whole 25,000-row
 # complaints sample is the current worst case and it is seconds, not

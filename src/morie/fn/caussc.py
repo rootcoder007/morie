@@ -69,7 +69,7 @@ def causal_synthetic_control(X1_pre, X0_pre, V=None):
             Vs = vecs @ np.diag(np.sqrt(np.maximum(vals, 0))) @ vecs.T
 
     scale = max(np.abs(Vs @ X0).max(), 1.0)
-    K = 1e4 * scale  # ponytail: big-row trick enforces sum(w)=1 to ~1e-8
+    K = 1e4 * scale  # big-row trick enforces sum(w)=1 to ~1e-8
     A = np.vstack([Vs @ X0, np.full((1, J), K)])
     b = np.concatenate([Vs @ x1, [K]])
     w, _ = optimize.nnls(A, b)

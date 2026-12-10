@@ -44,7 +44,7 @@ def bca_ci(
     for i in range(n_boot):
         sample = data[rng.integers(0, n, size=n)]
         boot_stats[i] = stat_fn(sample)
-    # ponytail: one BCa in the tree.  The bias correction (D&H 5.22), the
+    # One BCa in the tree.  The bias correction (D&H 5.22), the
     # jackknife acceleration (D&H 5.27) and the endpoint transform (D&H 5.21)
     # live in btbca and are called from here rather than written twice -- a
     # second copy would agree with the first at 1e-9 forever and be

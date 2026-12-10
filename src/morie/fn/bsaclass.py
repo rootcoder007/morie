@@ -482,7 +482,7 @@ def _bxgabor(n, natoms, seed=1):
 def _bxdftmag(x):
     """Magnitude spectrum for k = 0 .. N//2 by direct evaluation.
 
-    ponytail: O(N^2) DFT; swap in a radix-2 FFT if N ever exceeds a few thousand.
+    O(N^2) DFT; swap in a radix-2 FFT if N ever exceeds a few thousand.
     """
     n = len(x)
     out = []

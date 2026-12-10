@@ -194,7 +194,7 @@ morie_capsule_verify <- function(dir, provenance_file = "data_provenance.json", 
   if (!is.null(manifest_file)) manifest_file <- .morie_capsule_string(manifest_file, "manifest_file")
   if (!is.null(script_file)) script_file <- .morie_capsule_string(script_file, "script_file")
   ppath <- file.path(dir, provenance_file)
-  # ponytail: rmoriebricklayer 1.0.0 vrfcps() stops on a record that does not parse; checked as a
+  # rmoriebricklayer 1.0.0 vrfcps() stops on a record that does not parse; checked as a
   # missing record instead (a failed provenance_readable row, as in morie) until vrfcps() does it
   unreadable <- file.exists(ppath) &&
     inherits(tryCatch(rmoriebricklayer::loadprov(ppath), error = function(e) e), "error")
@@ -457,7 +457,7 @@ morie_capsule_manifest <- function(meta = list(), checks = NULL, path = NULL, en
     if (anyDuplicated(checks[["name"]])) stop("`checks` repeats a name: each check needs its own", call. = FALSE)
   }
   man <- rmoriebricklayer::mkmnf(meta, env = env)
-  # ponytail: rmoriebricklayer 1.0.0 writes a named vector as a JSON array and does not sort its
+  # rmoriebricklayer 1.0.0 writes a named vector as a JSON array and does not sort its
   # names in the digest, so a manifest's digest changed once written and read back; as a list it holds
   if (env) man$environment$packages <- as.list(man$environment$packages)
   for (i in seq_len(NROW(checks))) {

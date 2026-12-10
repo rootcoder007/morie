@@ -74,7 +74,7 @@ def burkov_cbow(context_ids, center_ids, embeddings, output_weights, output_bias
     if b.size != W.shape[0]:
         raise ValueError(f"output_bias has {int(b.size)} entries for {int(W.shape[0])} output rows.")
 
-    # ponytail: E[C] would need 3-D fancy indexing, which the array
+    # E[C] would need 3-D fancy indexing, which the array
     # core does not provide; average the context rows directly
     h = np.asarray([[sum(E[int(c)][j] for c in row) / float(k) for j in range(d)] for row in C])
     logits = h @ W.T + b

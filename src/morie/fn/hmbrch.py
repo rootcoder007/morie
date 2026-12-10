@@ -56,7 +56,7 @@ def geron_birch(X, n_clusters=3, threshold=0.5, branching_factor=50):
     node. Phase 3 clusters the CF centroids (centroid-linkage agglomerative)
     down to `n_clusters` and propagates the labels back to the points.
 
-    ponytail: a single level of leaf nodes, not a full height-balanced tree.
+    A single level of leaf nodes, not a full height-balanced tree.
     That changes insertion cost from O(log) to O(#leaves) but not the
     resulting sub-clusters; swap in a proper tree if the leaf count grows.
 

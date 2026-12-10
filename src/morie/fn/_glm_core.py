@@ -427,7 +427,7 @@ def _chi2_sf(x, df):
 
 
 def _bisect(fn, lo, hi, tol=1e-7):
-    """Bracketed bisection on an increasing function. ponytail: bisection
+    """Bracketed bisection on an increasing function. Bisection
     is ~40 evaluations here; Brent would halve that and save no bugs."""
     flo, fhi = fn(lo), fn(hi)
     if flo == 0.0:
