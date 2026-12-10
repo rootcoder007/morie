@@ -60,7 +60,7 @@ After install, `~/.local/bin/morie` is a thin shim into the managed venv at `~/.
 
 ### Debian, Ubuntu, Raspberry Pi OS — plain `pip` in a venv
 
-Debian-family systems mark the system Python "externally managed", so `pip install morie` stops with an error. A virtual environment is the supported way. morie needs Python 3.11.5 or newer, which Debian 13 and Ubuntu 24.04 have and Debian 12 and Ubuntu 22.04 do not. On a new enough system it needs nothing beyond the stock `python3` (add `sudo apt-get install -y python3-venv` if `venv` is missing):
+Debian-family systems mark the system Python "externally managed", so `pip install morie` stops with an error. A virtual environment is the supported way. morie needs Python 3.11.5 or newer, which Debian 13 and Ubuntu 24.04 have and Debian 12 and Ubuntu 22.04 do not (use `uv` there, below). On a new enough system it needs nothing beyond the stock `python3` (add `sudo apt-get install -y python3-venv` if `venv` is missing):
 
 ```bash
 python3 -m venv ~/.venvs/morie
@@ -77,8 +77,8 @@ Activate the venv (`source ~/.venvs/morie/bin/activate`) in each new shell, or c
 Debian 13 or newer, Ubuntu 24.04 or newer, Fedora 41 or newer and Rocky Linux
 10 can install the `morie` command (it lives in its own venv under
 `/opt/morie`) from the signed [apt.rmorie.com](https://apt.rmorie.com/)
-repository. Debian 12, Ubuntu 22.04 and Rocky Linux 9 ship a Python older than
-the 3.11.5 that morie needs.
+repository. Debian 12, Ubuntu 22.04 and Rocky Linux 8 and 9 ship a Python
+older than the 3.11.5 that morie needs.
 
 ```bash
 # Debian / Ubuntu
@@ -97,6 +97,14 @@ sudo dnf install morie
 # Rocky Linux 10
 sudo curl -fsSL https://apt.rmorie.com/rpm/morie.repo -o /etc/yum.repos.d/morie.repo
 sudo dnf install morie
+```
+
+On Debian 12 and Ubuntu 22.04, [uv](https://docs.astral.sh/uv/) installs morie
+with a Python of its own:
+
+```bash
+curl -LsSf https://astral.sh/uv/install.sh | sh
+~/.local/bin/uv tool install --python 3.12 morie
 ```
 
 ### Recommended — Windows

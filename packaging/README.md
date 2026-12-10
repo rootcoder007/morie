@@ -31,7 +31,7 @@ sudo dnf install morie
 ```
 
 The package needs Python 3.11.5 or newer, so it does not install on Rocky
-Linux 9 or older.
+Linux 9 or 8.
 
 Supported architectures: `x86_64`, `aarch64`.
 
