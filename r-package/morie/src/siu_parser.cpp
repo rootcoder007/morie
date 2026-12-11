@@ -15,6 +15,7 @@
 #include <map>
 #include <regex>
 #include <string>
+#include <thread>
 #include <vector>
 #include "morie_nopipe.h"
 
@@ -187,7 +188,15 @@ void fetch_many_throttled(const std::vector<std::string>& urls,
     curl_multi_perform(multi, &still_running);
     int numfds = 0;
     // Poll up to 250ms so the rate-limit gate has a chance to open.
+#if LIBCURL_VERSION_NUM >= 0x074200
     curl_multi_poll(multi, nullptr, 0, 250, &numfds);
+#else
+    // curl_multi_poll() is new in 7.66.0 (RHEL 8 has 7.61); curl_multi_wait()
+    // returns at once when there is nothing to wait on, so sleep then
+    curl_multi_wait(multi, nullptr, 0, 250, &numfds);
+    if (numfds == 0)
+      std::this_thread::sleep_for(std::chrono::milliseconds(100));
+#endif
 
     CURLMsg* msg = nullptr;
     int msgs_left = 0;
