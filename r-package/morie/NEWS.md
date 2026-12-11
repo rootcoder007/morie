@@ -1,5 +1,6 @@
 # morie 1.5.7 - 2026-12-10
 
+* The apt and dnf repository (https://apt.rmorie.com/) is signed with post-quantum keys through noqtis, and the RSA key is gone: a system set up earlier runs the README's install commands once more.
 * No change in behaviour. Comments, docstrings and the help pages of three internal functions (`.morie_neldermead()`, `morie_pretprep()`, `morie_trkassign()`) are reworded.
 * Version kept in step with rmorie 1.5.7.
 

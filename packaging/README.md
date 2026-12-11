@@ -7,13 +7,20 @@ GitHub Actions workflow on every `v*` tag.
 
 ## Install morie on Debian/Ubuntu
 
+The repository is signed with post-quantum keys. apt checks them through
+[noqtis](https://noqtis.dev), which the first commands install.
+
 ```bash
+sudo apt update && sudo apt install ca-certificates curl gpgv openssh-client
+curl -fsSL https://github.com/rootcoder007/noqtis/releases/latest/download/install.sh \
+  | sudo sh -s -- --prefix /usr/local
+sudo noqtis apt hook install
 sudo install -d -m 0755 /etc/apt/keyrings
-curl -fsSL https://apt.rmorie.com/key.gpg \
-  | sudo gpg --dearmor -o /etc/apt/keyrings/rootcoder007.gpg
-echo "deb [signed-by=/etc/apt/keyrings/rootcoder007.gpg] https://apt.rmorie.com/apt stable main" \
+sudo curl -fsSL https://apt.rmorie.com/repo.asc -o /etc/apt/keyrings/rootcoder007.asc
+echo "deb [signed-by=/etc/apt/keyrings/rootcoder007.asc] https://apt.rmorie.com/apt stable main" \
   | sudo tee /etc/apt/sources.list.d/morie.list
-sudo apt update && sudo apt install morie
+sudo apt update
+sudo apt install morie
 ```
 
 Supported architectures: `amd64`, `arm64`.
@@ -21,11 +28,15 @@ Supported architectures: `amd64`, `arm64`.
 ## Install morie on Fedora and Rocky Linux 10
 
 ```bash
-# Fedora 41+
-sudo dnf config-manager addrepo --from-repofile=https://apt.rmorie.com/rpm/morie.repo
+# Fedora 43+ (43 and 44 refuse the second key; that is expected)
+sudo rpm --import https://apt.rmorie.com/repo.asc
+sudo curl -fsSL https://apt.rmorie.com/rpm/morie.repo -o /etc/yum.repos.d/morie.repo
 sudo dnf install morie
 
 # Rocky Linux 10
+sudo dnf install epel-release
+sudo dnf config-manager --set-enabled crb
+sudo rpm --import https://apt.rmorie.com/repo.asc
 sudo curl -fsSL https://apt.rmorie.com/rpm/morie.repo -o /etc/yum.repos.d/morie.repo
 sudo dnf install morie
 ```
@@ -54,24 +65,24 @@ package per architecture.
 
 ## Signing
 
-Repository artifacts are authenticated with the project GPG key:
+The packages are signed in apt-morie, not here: `release-debrpm.yml` hands them
+over and apt-morie's `publish.yml` signs with two post-quantum keys, ML-DSA-87
+with Ed448 and SLH-DSA-SHAKE-256s, through
+[noqtis](https://noqtis.dev):
 
-- `.rpm` &rarr; `rpmsign --addsign` (embedded per-package signature)
-- apt `Release` &rarr; detached + clearsigned (`Release.gpg` + `InRelease`)
-- dnf `repomd.xml` &rarr; detached signature at `repomd.xml.asc`
+- every `.rpm` carries both signatures
+- apt `Release` is signed as `Release.gpg` and `InRelease`
+- dnf `repomd.xml` has a detached signature, `repomd.xml.asc`
 
 `.deb` packages are authenticated through the signed apt `Release` /
-`InRelease` rather than an embedded per-package signature.
-
-The ASCII-armored public key is published at
-`https://apt.rmorie.com/key.gpg`.
+`InRelease`. The public keys are at `https://apt.rmorie.com/repo.asc`.
 
 ## Verifying a downloaded package manually
 
 ```bash
-# .rpm
-rpm --import https://apt.rmorie.com/key.gpg
-rpm --checksig morie-0.8.0.x86_64.rpm
+# .rpm, with rpm 6 (Fedora 43+)
+sudo rpm --import https://apt.rmorie.com/repo.asc
+rpm --checksig morie-<VERSION>.x86_64.rpm
 ```
 
 `.deb` files are verified by `apt` against the repository's signed

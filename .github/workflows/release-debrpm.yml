@@ -84,7 +84,7 @@ jobs:
 
       # No per-package .deb signing: dpkg-sig was removed from Debian/Ubuntu,
       # and apt authenticates the repository's signed Release/InRelease (built
-      # in the publish-repo job below), not embedded per-package signatures.
+      # by apt-morie), not embedded per-package signatures.
       - name: Upload .deb artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -94,7 +94,7 @@ jobs:
           retention-days: 14
 
   # ----------------------------------------------------------------------
-  # build-rpm: x86_64 + aarch64 RPM packages, signed
+  # build-rpm: x86_64 + aarch64 RPM packages
   # ----------------------------------------------------------------------
   build-rpm:
     name: Build .rpm (${{ matrix.arch }})
@@ -152,54 +152,16 @@ jobs:
           chmod +x packaging/fpm-rpm.sh
           ./packaging/fpm-rpm.sh "${VERSION}" "${ARCH}"
 
-      - name: Import GPG signing key
-        env:
-          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
-          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
-        run: |
-          echo "$GPG_PRIVATE_KEY" | gpg --batch --import
-          echo "allow-loopback-pinentry" >> ~/.gnupg/gpg-agent.conf
-          echo "pinentry-mode loopback" >> ~/.gnupg/gpg.conf
-          gpgconf --reload gpg-agent
-          KEYID=$(gpg --list-secret-keys --with-colons | awk -F: '/^sec:/ {print $5; exit}')
-          KEYUID=$(gpg --list-secret-keys --with-colons | awk -F: '/^uid:/ {print $10; exit}')
-          echo "GPG_KEYID=${KEYID}" >> "$GITHUB_ENV"
-          echo "GPG_KEYUID=${KEYUID}" >> "$GITHUB_ENV"
-          # Export ASCII-armored public key so end-users / repo job can fetch it.
-          gpg --armor --export "${KEYID}" > dist/key.gpg
-
-      - name: Configure ~/.rpmmacros for non-interactive sign
-        env:
-          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
-        run: |
-          cat > ~/.rpmmacros <<EOF
-          %_signature gpg
-          %_gpg_name ${GPG_KEYUID}
-          %__gpg_sign_cmd %{__gpg} gpg --batch --no-armor --pinentry-mode loopback \\
-              --passphrase ${GPG_PASSPHRASE} --no-secmem-warning \\
-              -u "%{_gpg_name}" -sbo %{__signature_filename} %{__plaintext_filename}
-          EOF
-
-      - name: Sign .rpm with rpmsign
-        run: |
-          for rpm in dist/*.rpm; do
-            echo "Signing ${rpm}"
-            rpmsign --addsign "${rpm}"
-            rpm --checksig "${rpm}" || true
-          done
-
       - name: Upload .rpm artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: morie-rpm-${{ matrix.arch }}
-          path: |
-            dist/*.rpm
-            dist/key.gpg
+          path: dist/*.rpm
           if-no-files-found: error
           retention-days: 14
 
   # ----------------------------------------------------------------------
-  # publish-repo: assemble apt + dnf repo, push to morie-repo branch
+  # publish-repo: hand the packages to the apt + dnf repository (apt-morie)
   # ----------------------------------------------------------------------
   publish-repo:
     name: Publish apt/dnf repo
@@ -219,12 +181,6 @@ jobs:
             echo "VERSION=${REF}" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Install repo tooling
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            dpkg-dev apt-utils createrepo-c gnupg
-
       - name: Download .deb artifacts
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -239,84 +195,13 @@ jobs:
           path: artifacts/rpm/
           merge-multiple: true
 
-      - name: Import GPG signing key
-        env:
-          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
-          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+      # apt-morie's publish.yml, which this push starts, signs the packages and
+      # rebuilds and signs the apt and dnf indexes; only the packages go there
+      - name: Lay the packages out as the repository holds them
         run: |
-          echo "$GPG_PRIVATE_KEY" | gpg --batch --import
-          echo "allow-loopback-pinentry" >> ~/.gnupg/gpg-agent.conf
-          echo "pinentry-mode loopback" >> ~/.gnupg/gpg.conf
-          gpgconf --reload gpg-agent
-          KEYID=$(gpg --list-secret-keys --with-colons | awk -F: '/^sec:/ {print $5; exit}')
-          echo "GPG_KEYID=${KEYID}" >> "$GITHUB_ENV"
-
-      - name: Assemble apt repo (dists/stable/main/binary-*)
-        run: |
-          REPO=public/apt
-          mkdir -p "${REPO}/pool/main"
-          cp artifacts/deb/*.deb "${REPO}/pool/main/"
-          for arch in amd64 arm64; do
-            BIN="${REPO}/dists/stable/main/binary-${arch}"
-            mkdir -p "${BIN}"
-            ( cd "${REPO}" && \
-              dpkg-scanpackages --arch "${arch}" pool/main /dev/null \
-                > "dists/stable/main/binary-${arch}/Packages" )
-            gzip -kf "${BIN}/Packages"
-          done
-
-      - name: Generate apt Release + sign
-        env:
-          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
-        run: |
-          REPO=public/apt
-          cat > "${REPO}/dists/stable/Release" <<EOF
-          Origin: rootcoder007
-          Label: morie
-          Suite: stable
-          Codename: stable
-          Architectures: amd64 arm64
-          Components: main
-          Description: morie apt repository
-          Date: $(date -Ru)
-          EOF
-          ( cd "${REPO}/dists/stable" && \
-            apt-ftparchive release . >> Release.tmp && \
-            cat Release Release.tmp > Release.new && mv Release.new Release && rm -f Release.tmp )
-          gpg --batch --pinentry-mode loopback --passphrase "${GPG_PASSPHRASE}" \
-              --default-key "${GPG_KEYID}" \
-              --detach-sign --armor -o "${REPO}/dists/stable/Release.gpg" \
-              "${REPO}/dists/stable/Release"
-          gpg --batch --pinentry-mode loopback --passphrase "${GPG_PASSPHRASE}" \
-              --default-key "${GPG_KEYID}" \
-              --clearsign -o "${REPO}/dists/stable/InRelease" \
-              "${REPO}/dists/stable/Release"
-
-      - name: Assemble dnf repo + repomd.xml
-        run: |
-          REPO=public/rpm
-          mkdir -p "${REPO}/packages"
-          cp artifacts/rpm/*.rpm "${REPO}/packages/"
-          createrepo_c "${REPO}"
-          # rpm/morie.repo is apt-morie's own file (with repo_gpgcheck=1);
-          # keep_files leaves it in place
-
-      - name: Sign repomd.xml
-        env:
-          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
-        run: |
-          gpg --batch --pinentry-mode loopback --passphrase "${GPG_PASSPHRASE}" \
-              --default-key "${GPG_KEYID}" \
-              --detach-sign --armor \
-              -o public/rpm/repodata/repomd.xml.asc \
-              public/rpm/repodata/repomd.xml
-
-      # index.html is a committed, hand-maintained file in the apt-morie
-      # repository (deploy uses keep_files, so not emitting it here
-      # preserves it). Only the signing key is exported.
-      - name: Export public key
-        run: |
-          gpg --armor --export "${GPG_KEYID}" > public/key.gpg
+          mkdir -p public/apt/pool/main public/rpm/packages
+          cp artifacts/deb/*.deb public/apt/pool/main/
+          cp artifacts/rpm/*.rpm public/rpm/packages/
 
       # the packages install morie from PyPI (pip install morie==VERSION), so
       # they reach apt and dnf only once PyPI has that version; pypi-publish
