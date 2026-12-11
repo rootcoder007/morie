@@ -64,6 +64,8 @@ fpm -s dir -t rpm \
   --description "Multi-domain Open Research and Inferential Estimation (morie)." \
   --depends "python3 >= 3.11.5" \
   --depends "python3-pip" \
+  --depends "python3-devel" \
+  --depends "gcc-c++" \
   --rpm-summary "morie: Multi-domain Open Research and Inferential Estimation" \
   --rpm-dist  "el" \
   --after-install staging/rpm-scripts/postinst \

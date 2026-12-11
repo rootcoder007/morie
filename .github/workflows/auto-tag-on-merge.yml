@@ -100,7 +100,8 @@ jobs:
       - name: Verify sdist builds
         run: |
           python -m pip install --upgrade pip build twine
-          python -m build --sdist --outdir dist/
+          # sdist, then a wheel from that sdist: a file missing from it fails here
+          python -m build --outdir dist/
           python -m twine check dist/*
 
       - name: Set up Docker Buildx

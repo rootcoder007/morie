@@ -159,6 +159,9 @@ sdist.exclude = [
   "!/WHATS_NEW.md",
   "!/libmorie/",
   "!/libmorie/**",
+  "!/capi/",
+  "!/capi/pq/",
+  "!/capi/pq/**",
   "!/scripts/",
   "!/scripts/bundle_fn.py",
   "!/src/",
@@ -181,7 +184,7 @@ sdist.exclude = [
   "/src/morie/tests/**",
 ]
 # anchored: an unanchored "libmorie/" also re-included build/*/libmorie/*.o and the R package's CMake files
-sdist.include = ["/libmorie/", "/CMakeLists.txt", "/scripts/bundle_fn.py", "/LICENSE", "/CITATION.cff"]
+sdist.include = ["/libmorie/", "/capi/pq/", "/CMakeLists.txt", "/scripts/bundle_fn.py", "/LICENSE", "/CITATION.cff"]
 
 [tool.cibuildwheel]
 # Build CPython wheels for the supported range; skip musl, 32-bit, PyPy.
