@@ -66,7 +66,7 @@ jobs:
 
       - name: Install system build deps (Linux only, cached)
         if: runner.os == 'Linux'
-        uses: awalsh128/cache-apt-pkgs-action@54581a8d1a80cd2e5c3a14980b06d1d12531a9a0 # v2.0.0
+        uses: awalsh128/cache-apt-pkgs-action@9b0ebd2696a96af6cadc7d8863f1facc97353a82 # v2.0.0
         with:
           packages: gfortran libopenblas-dev pkg-config
           version: 1.0
@@ -214,7 +214,7 @@ jobs:
         with:
           lfs: false
 
-      - uses: r-lib/actions/setup-r@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2.14.0
+      - uses: r-lib/actions/setup-r@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2.14.1
         with:
           r-version: "4.6.1"
           use-public-rspm: true
@@ -296,7 +296,7 @@ jobs:
           }
         shell: Rscript {0}
 
-      - uses: r-lib/actions/setup-r-dependencies@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2.14.0
+      - uses: r-lib/actions/setup-r-dependencies@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2.14.1
         with:
           working-directory: r-package/morie
           extra-packages: any::testthat any::survey any::DBI any::RSQLite any::jsonlite github::stan-dev/cmdstanr
